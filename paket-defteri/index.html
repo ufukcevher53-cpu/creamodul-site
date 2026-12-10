@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paket Defteri</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b1c1e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* Kargo etiketi + kasa defteri. Koyu grafit zemin, kargo bandı turuncusu tek vurgu, tabular rakamlar. */
+:root{color-scheme:dark;--bg:#1b1c1e;--card:#25272a;--field:#1f2023;--line:#34373b;--ink:#ecebe7;--mute:#9b9a96;--acc:#ff7a1a;--acc2:#ffb37a;--ok:#7fd49a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px) 48px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#1b1c1e}
+.btn:hover{border-color:var(--mute)}.btn.p:hover{background:var(--acc2)}
+input,select{min-height:48px;width:100%;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--field);font-size:16px}
+label{display:block;font-weight:600;margin-bottom:6px}
+.hint{color:var(--mute);font-size:14px;margin-top:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px}
+.bars{display:flex;gap:2px;height:30px}
+.bars i{display:block;background:var(--ink)}
+h1{font-size:clamp(24px,3.4vw,34px);line-height:1.05;margin:0;font-stretch:118%;font-weight:800}
+.who{color:var(--mute);font-size:14px}
+.acct{display:flex;align-items:center;gap:10px}
+.avatar{width:44px;height:44px;border-radius:50%;background:#3a2a1d;color:var(--acc2);display:grid;place-items:center;font-weight:800;border:1px solid #4a3524}
+.sync{font-size:13px;color:var(--mute)}
+.sync.on{color:var(--ok)}
+</style>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <div class="bars" aria-hidden="true"><i style="width:3px"></i><i style="width:1px"></i><i style="width:4px"></i><i style="width:2px"></i><i style="width:1px"></i><i style="width:3px"></i><i style="width:1px;background:var(--acc)"></i><i style="width:4px;background:var(--acc)"></i></div>
+    <div><h1>Paket Defteri</h1><div class="who" id="who">Kurye kazanç hesabı</div></div>
+  </div>
+  <button class="acct btn" id="acctBtn" hidden style="padding:0 6px 0 14px;border-radius:30px"><span><span id="acctName"></span><br><span class="sync" id="sync">Bu telefonda kayıtlı</span></span><span class="avatar" id="avatar"></span></button>
+</header>
+
+<style>
+.panel{max-width:580px;margin:3vh auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(20px,4vw,34px);overflow:hidden}
+.tape{height:10px;margin:calc(-1*clamp(20px,4vw,34px)) calc(-1*clamp(20px,4vw,34px)) 24px;background:repeating-linear-gradient(90deg,var(--acc) 0 26px,#e86a10 26px 30px)}
+.stepno{color:var(--acc);font-weight:700;font-size:14px}
+.q{font-size:clamp(22px,3vw,28px);line-height:1.15;font-weight:800;margin:4px 0 18px;text-wrap:balance}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.opts button{min-height:56px;border-radius:12px;border:1px solid var(--line);background:var(--field);font-weight:700;font-size:17px;padding:8px 12px}
+.opts button[aria-pressed=true]{border-color:var(--acc);background:#3a2a1d;color:var(--acc2)}
+.chips{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.chips button{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--field);font-weight:700}
+.chips button[aria-pressed=true]{border-color:var(--acc);background:#3a2a1d;color:var(--acc2)}
+.sub{margin-top:16px;display:grid;gap:12px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:24px}
+.prog{display:flex;gap:4px;margin-bottom:18px}.prog i{flex:1;height:4px;border-radius:2px;background:var(--line)}.prog i.on{background:var(--acc)}
+.err{color:var(--acc2);font-size:14px;margin-top:10px;min-height:1em}
+.ex{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--field);border:1px dashed var(--line);color:var(--mute);font-size:14px}
+.ex b{color:var(--ink)}
+.welcome p{color:var(--mute);margin:0 0 20px}
+.welcome .btn{width:100%;min-height:56px;font-size:17px}
+.plan{display:grid;gap:0;margin:6px 0 4px}
+.plan div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.plan span:first-child{color:var(--mute)}
+.plan span:last-child{font-weight:600;text-align:right}
+</style>
+<section class="panel welcome" id="welcome" hidden>
+  <div class="tape"></div>
+  <div class="q">Hesabını oluştur</div>
+  <p>Birkaç soruyla sana özel ücret planını kuralım. Sonra her gün sadece attığın paket sayısını girersin, ay sonu hesabı kendiliğinden çıkar.</p>
+  <button class="btn p" id="startSetup">Hesap oluştur</button>
+</section>
+
+<section class="panel" id="setup" hidden>
+  <div class="tape"></div>
+  <div class="prog" id="prog"></div>
+  <form id="stepForm" autocomplete="off" novalidate>
+    <div class="stepno" id="stepNo"></div>
+    <div class="q" id="stepQ"></div>
+    <div id="stepBody"></div>
+    <div class="err" id="stepErr" role="alert"></div>
+    <div class="nav"><button type="button" class="btn" id="back">Geri</button><button type="submit" class="btn p" id="next">Devam</button></div>
+  </form>
+</section>
+
+<section class="panel" id="account" hidden>
+  <div class="tape"></div>
+  <div class="q" id="accTitle">Hesabım</div>
+  <div class="plan" id="planList"></div>
+  <div class="hint" id="accSync"></div>
+  <div class="nav" style="flex-wrap:wrap"><button class="btn" id="accBack">Deftere dön</button><button class="btn p" id="accEdit">Ücret planını düzenle</button></div>
+</section>
+
+<style>
+#app{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:start}
+@media(max-width:900px){#app{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,2vw,22px)}
+.card h2{font-size:18px;margin:0;font-weight:700}
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.calhead button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--field);font-size:20px}
+.mon{font-size:20px;font-weight:800;font-stretch:112%}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.dow{font-size:13px;color:var(--mute);text-align:center;padding-bottom:4px}
+.day{aspect-ratio:1/1.05;border-radius:10px;border:1px solid transparent;background:var(--field);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:6px;font-size:13px;text-align:left}
+.day b{font-size:15px;font-weight:600}
+.day .pk{font-size:13px;color:var(--acc2);font-weight:700}
+.day.has{background:#2e2620;border-color:#4a3524}
+.day.sp b{color:var(--acc2)}
+.day.today{border-color:var(--acc)}
+.day.sel{outline:2px solid var(--ink);outline-offset:-2px}
+.day.pad{visibility:hidden}
+.day.fut{opacity:.4}
+.legend{color:var(--mute);font-size:13px;margin-top:10px}
+.legend b{color:var(--acc2)}
+.addtoday{width:100%;margin-top:14px;min-height:56px;font-size:17px}
+.editor{margin-top:14px;border-top:1px dashed var(--line);padding-top:14px}
+.edhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px;flex-wrap:wrap}
+.edhead strong{font-size:17px}
+.edrate{color:var(--mute);font-size:14px;margin-bottom:12px}
+.slotrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
+.slotrow .calc{font-size:14px;color:var(--mute);text-align:right;padding-bottom:12px;white-space:nowrap}
+.slotrow .calc b{color:var(--ink)}
+.slotrow .fill{grid-column:1/-1;font-size:13px;color:var(--acc2)}
+.edtotal{display:flex;justify-content:space-between;padding:12px 0 0;font-weight:700;font-size:18px}
+.edtotal span:last-child{color:var(--acc)}
+.edact{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.edact .p{flex:1}
+</style>
+<main id="app" hidden>
+  <section class="card" aria-label="Takvim">
+    <div class="calhead"><button id="prevM" aria-label="Önceki ay">‹</button><div class="mon" id="monName"></div><button id="nextM" aria-label="Sonraki ay">›</button></div>
+    <div class="grid" id="cal"></div>
+    <div class="legend" id="legend" hidden>Turuncu rakamlı günler farklı ücretli günlerin.</div>
+    <button class="btn p addtoday" id="addToday">Bugüne paket ekle</button>
+    <div class="editor" id="editor" hidden>
+      <div class="edhead"><strong id="edDate"></strong></div>
+      <div class="edrate" id="edRate"></div>
+      <form id="edForm" autocomplete="off" novalidate>
+        <div id="edSlots"></div>
+        <div class="edtotal"><span>Bu günün kazancı</span><span id="edTotal">0 ₺</span></div>
+        <div class="edact"><button type="submit" class="btn p">Kaydet</button><button type="button" class="btn" id="edDel">Sil</button><button type="button" class="btn" id="edClose">Kapat</button></div>
+      </form>
+    </div>
+  </section>
+
+<style>
+.right{display:grid;gap:18px}
+.thead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.cnt{color:var(--mute);font-size:14px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--mute);font-weight:600;font-size:13px}
+th:first-child,td:first-child{text-align:left}
+td small{color:var(--acc2);font-size:12px;display:block;line-height:1.2}
+tbody tr{cursor:pointer}tbody tr:hover td{background:#2b2d31}
+@media(max-width:600px){th,td{padding:10px 5px;font-size:14px}.cpaid{display:none}}
+.empty{color:var(--mute);padding:28px 8px;text-align:center;white-space:normal}
+.sum{border-color:#4a3524;background:linear-gradient(180deg,#2c2621,var(--card))}
+.l{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.l span:last-child{white-space:nowrap;font-weight:600}
+.l.k span:last-child{color:var(--acc2)}
+.big{font-size:clamp(32px,6vw,52px);font-weight:900;font-stretch:118%;line-height:1;color:var(--acc);white-space:nowrap}
+.bigl{color:var(--mute);font-size:14px;margin-top:14px}
+.tev{margin-top:14px;padding:12px;border-radius:12px;background:var(--field);border:1px solid var(--line)}
+.tev h3{margin:0 0 4px;font-size:15px}
+.tev .l:last-child{border:0}
+.foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.note{color:var(--mute);font-size:13px;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#1b1c1e;padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+  <div class="right">
+    <section class="card" aria-label="Günlük kayıtlar">
+      <div class="thead"><h2>Günlük kayıtlar</h2><span class="cnt" id="cnt"></span></div>
+      <div class="scroll"><table><thead><tr id="thr"></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+    <section class="card sum" aria-label="Aylık özet">
+      <h2 id="sumTitle">Aylık özet</h2>
+      <div class="bigl" id="bigLabel"></div>
+      <div class="big" id="big">0 ₺</div>
+      <div style="margin-top:14px" id="sumLines"></div>
+      <div class="tev" id="tev" hidden></div>
+      <div class="foot"><button class="btn" id="copySum">Özeti kopyala</button></div>
+      <div class="note">Hesaplar bilgi amaçlıdır. Faturayı kesmeden önce muhasebecinle kontrol et.</div>
+    </section>
+  </div>
+</main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+/* ---------- yardımcılar ---------- */
+const KEY='paketdefteri.v2';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tl=n=>new Intl.NumberFormat('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n)+' ₺';
+const nf=n=>new Intl.NumberFormat('tr-TR').format(n);
+const pad=n=>String(n).padStart(2,'0');
+const key=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+const now=new Date();const TODAY=key(now.getFullYear(),now.getMonth(),now.getDate());
+const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const GUN=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const GK=['Pz','Pt','Sa','Ça','Pe','Cu','Ct'];
+const WEEK=[1,2,3,4,5,6,0];
+const SL={s:'Sabah',a:'Akşam'};
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
+const has=v=>v!==''&&v!=null&&isFinite(parseFloat(String(v).replace(',','.')));
+let tt;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)};
+const show=id=>{['welcome','setup','account','app'].forEach(x=>$(x).hidden=x!==id);$('acctBtn').hidden=!(S.profile&&(id==='app'||id==='account'))};
+
+/* ---------- veri: telefonda + (giriş yapılmışsa) bulutta ---------- */
+let S={profile:null,days:{}};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let cloud=null; // {profileRef, daysCol}
+async function cloudPutProfile(){if(!cloud)return;try{await cloud.profileRef.set(JSON.parse(JSON.stringify(S.profile)))}catch(e){}}
+async function cloudPutDay(k){if(!cloud)return;try{const d=cloud.daysCol.doc(k);S.days[k]?await d.set(S.days[k]):await d.delete()}catch(e){}}
+(async()=>{
+  try{
+    const db=await claude.use('db');const user=await claude.use('user');if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    const profileRef=db.collection('data/users/'+id).doc('profile');
+    const daysCol=db.collection('data/users/'+id+'/lists/days');
+    const [ps,ds]=await Promise.all([profileRef.get(),daysCol.get()]);
+    if(ps.metadata&&ps.metadata.fromCache&&!ps.exists)return;
+    cloud={profileRef,daysCol};
+    const cp=ps.exists?ps.data():null,cd={};ds.docs.forEach(d=>{cd[d.id]=Object.assign({},d.data())});
+    const onlyLocal=Object.keys(S.days).filter(k=>!cd[k]);
+    if(cp)S.profile=Object.assign({},cp);
+    S.days=Object.assign({},S.days,cd);saveLocal();
+    if(!cp&&S.profile)cloudPutProfile();
+    for(const k of onlyLocal)await cloudPutDay(k);
+    $('sync').textContent='Hesabına kayıtlı';$('sync').classList.add('on');
+    if(S.profile&&!$('welcome').hidden)start();else if(!$('app').hidden)render();
+  }catch(e){}
+})();
+
+/* ---------- hesap oluşturma soruları ---------- */
+const DEF={name:'',shift:'sa',s:{rate:'',tier:false,tierN:'',tierRate:'',min:false,minPk:''},a:{rate:'',tier:false,tierN:'',tierRate:'',min:false,minPk:''},same:true,spDays:[],sp:{s:'',a:''},mt:false,mtN:'',mtMode:'after',mtRate:{s:'',a:''},kdv:20,tev:false,tevRate:'2/10'};
+let D,step=0;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const slots=p=>p.shift==='sa'?['s','a']:[p.shift];
+const getK=(p)=>p.split('.').reduce((o,k)=>o[k],D);
+const setK=(p,v)=>{const ks=p.split('.');const last=ks.pop();ks.reduce((o,k)=>o[k],D)[last]=v};
+function optP(p,v,label){return `<button type="button" data-k="${p}" data-v='${JSON.stringify(v)}' aria-pressed="${getK(p)===v}">${label}</button>`}
+function field(id,lab,val,hint,mode='decimal'){return `<div><label for="${id}">${lab}</label><input id="${id}" type="number" inputmode="${mode}" min="0" step="${mode==='numeric'?1:0.01}" value="${esc(val)}">${hint?`<div class="hint">${hint}</div>`:''}</div>`}
+const rd=(id,int)=>{const el=$(id);if(!el)return undefined;return has(el.value)?(int?Math.round(num(el.value)):num(el.value)):''};
+const ok=v=>has(v)&&num(v)>0;
+const rateStep=sl=>({id:'rate_'+sl,show:()=>slots(D).includes(sl),q:()=>`${SL[sl]} slotunda paket başı kaç lira alıyorsun?`,
+  b:()=>{const x=D[sl],n=num(x.tierN)||20,r1=num(x.rate)||70,r2=num(x.tierRate)||50;return field('i_r',`${SL[sl]} paket başı ücret (KDV hariç)`,x.rate,'')+
+   `<div class="sub"><label>Belli bir paketten sonra fiyat değişiyor mu?</label><div class="opts">${optP(sl+'.tier',false,'Hayır, hep aynı')}${optP(sl+'.tier',true,'Evet, değişiyor')}</div>`+
+   (x.tier?`<div class="two">${field('i_tn','Kaçıncı pakete kadar bu fiyat?',x.tierN,'','numeric')}${field('i_tr','Sonraki paketlerin fiyatı',x.tierRate,'')}</div><div class="ex">Örnek: <b>${nf(n)}</b> pakete kadar <b>${nf(r1)} ₺</b>, sonrası <b>${nf(r2)} ₺</b> ise 30 paket attığın gün ${nf(n)} × ${nf(r1)} + ${nf(Math.max(30-n,0))} × ${nf(r2)} = <b>${tl(Math.min(30,n)*r1+Math.max(30-n,0)*r2)}</b> alırsın.</div>`:'')+`</div>`},
+  keep:()=>{const x=D[sl];['rate','tierN','tierRate'].forEach((f,i)=>{const v=rd(['i_r','i_tn','i_tr'][i],f==='tierN');if(v!==undefined)x[f]=v})},
+  r:()=>{const x=D[sl];if(!ok(x.rate))return 'Paket başı ücreti yaz.';if(x.tier){if(!ok(x.tierN))return 'Fiyatın kaçıncı pakette değiştiğini yaz.';if(!ok(x.tierRate))return 'Sonraki paketlerin fiyatını yaz.'}return ''}});
+const minStep=sl=>({id:'min_'+sl,show:()=>slots(D).includes(sl),q:()=>`${SL[sl]} slotunda sabit (garanti) paket var mı?`,
+  b:()=>{const m=num(D[sl].minPk)||55;return `<div class="opts">${optP(sl+'.min',true,'Evet, var')}${optP(sl+'.min',false,'Hayır, yok')}</div>`+
+   (D[sl].min?`<div class="sub">${field('i_m','Sabit paket sayısı',D[sl].minPk,'','numeric')}</div><div class="ex">Örnek: sabit <b>${nf(m)}</b> paket ise <b>${nf(Math.round(m*.7))}</b> paket attığın gün <b>${nf(m)}</b> paket parası alırsın. <b>${nf(m+15)}</b> attığın gün attığın kadar alırsın.</div>`:'')},
+  keep:()=>{const v=rd('i_m',true);if(v!==undefined)D[sl].minPk=v},
+  r:()=>D[sl].min&&!ok(D[sl].minPk)?'Sabit paket sayısını yaz.':''});
+const steps=[
+ {id:'name',q:()=>'Adın soyadın ne?',b:()=>`<label for="i_name">Ad soyad</label><input id="i_name" value="${esc(D.name)}" autocomplete="name">`,
+   keep:()=>{const el=$('i_name');if(el)D.name=el.value.trim()},r:()=>D.name?'':'Adını yaz.'},
+ {id:'shift',q:()=>'Hangi slotlarda çalışıyorsun?',b:()=>`<div class="opts">${optP('shift','s','Sadece sabah')}${optP('shift','a','Sadece akşam')}${optP('shift','sa','Sabah + akşam')}</div><div class="hint">Akşam kargosunun ücreti farklıysa ayrı soracağız.</div>`,r:()=>''},
+ rateStep('s'),minStep('s'),rateStep('a'),minStep('a'),
+ {id:'same',q:()=>'Hangi gün çalışırsan çalış fiyat aynı mı?',b:()=>`<div class="opts">${optP('same',true,'Evet, hep aynı')}${optP('same',false,'Bazı günler farklı')}</div>`+
+   (D.same?'':`<div class="sub"><div><label>Hangi günler farklı?</label><div class="chips">${WEEK.map(g=>`<button type="button" data-day="${g}" aria-pressed="${D.spDays.includes(g)}">${GK[g]}</button>`).join('')}</div></div>`+
+   `<div class="two">${slots(D).map(sl=>field('i_sp_'+sl,`O günler ${SL[sl].toLowerCase()} paket başı`,D.sp[sl],'')).join('')}</div><div class="hint">Örneğin pazar günü paket başı daha yüksekse Pz'yi seç. O günler takvimde turuncu görünür ve bütün paketler bu ücretten hesaplanır.</div></div>`),
+   keep:()=>{slots(D).forEach(sl=>{const v=rd('i_sp_'+sl);if(v!==undefined)D.sp[sl]=v})},
+   r:()=>{if(D.same)return '';if(!D.spDays.length)return 'Farklı ücretli günleri seç.';for(const sl of slots(D))if(!has(D.sp[sl]))return `${SL[sl]} için o günlerin ücretini yaz.`;return ''}},
+ {id:'mt',q:()=>'Ay içinde belli bir paket sayısını geçince fiyatın değişiyor mu?',b:()=>{const T=num(D.mtN)||2000;
+   return `<div class="opts">${optP('mt',false,'Hayır')}${optP('mt',true,'Evet, değişiyor')}</div>`+
+   (D.mt?`<div class="sub">${field('i_mn','Aylık kaç paketi geçince?',D.mtN,'Sabah ve akşam paketleri birlikte sayılır.','numeric')}
+   <div class="two">${slots(D).map(sl=>field('i_mr_'+sl,`Sonra ${SL[sl].toLowerCase()} paket başı`,D.mtRate[sl],'')).join('')}</div>
+   <div><label>Yeni fiyat hangi paketlere uygulanıyor?</label><div class="opts">${optP('mtMode','after','Sadece sınırdan sonrakilere')}${optP('mtMode','all','Ayın bütün paketlerine')}</div></div>
+   <div class="ex">Örnek: ${nf(T)} paketi geçince 37 ₺ yerine 36 ₺. Ay sonunda ${nf(T+500)} paket attın. <b>Sadece sonrakiler</b> seçeneğinde ${nf(T)} paket 37 ₺'den, 500 paket 36 ₺'den hesaplanır. <b>Bütün paketler</b> seçeneğinde ${nf(T+500)} paketin hepsi 36 ₺'den hesaplanır. Firman nasıl ödüyorsa onu seç.</div></div>`:'')},
+   keep:()=>{const n=rd('i_mn',true);if(n!==undefined)D.mtN=n;slots(D).forEach(sl=>{const v=rd('i_mr_'+sl);if(v!==undefined)D.mtRate[sl]=v})},
+   r:()=>{if(!D.mt)return '';if(!ok(D.mtN))return 'Aylık paket sınırını yaz.';if(!slots(D).some(sl=>has(D.mtRate[sl])))return 'Sınırdan sonraki fiyatı yaz.';return ''}},
+ {id:'tev',q:()=>'Faturana KDV tevkifatı uygulanıyor mu?',b:()=>`<div class="opts">${optP('tev',true,'Evet')}${optP('tev',false,'Hayır')}</div>`+
+   (D.tev?`<div class="sub"><div><label for="i_t">Tevkifat oranı</label><select id="i_t">${['2/10','3/10','4/10','5/10','7/10','9/10','10/10'].map(o=>`<option${o===D.tevRate?' selected':''}>${o}</option>`).join('')}</select><div class="hint">Bilmiyorsan muhasebecine sor. Taşımacılık hizmetlerinde genelde 2/10 uygulanır.</div></div></div>`:''),
+   keep:()=>{const el=$('i_t');if(el)D.tevRate=el.value},r:()=>''},
+ {id:'kdv',q:()=>'KDV oranın kaç?',b:()=>field('i_k','KDV yüzdesi',D.kdv,'Genel oran yüzde 20.','numeric'),keep:()=>{const v=rd('i_k');if(v!==undefined)D.kdv=v},r:()=>has(D.kdv)?'':'KDV oranını yaz.'},
+ {id:'ok',q:()=>'Planın hazır',b:()=>`<div class="plan">${planRows(D)}</div><div class="hint">Yanlış bir şey varsa Geri ile düzelt. Sonra da Hesabım'dan değiştirebilirsin.</div>`,r:()=>''}
+];
+const vis=()=>steps.filter(s=>!s.show||s.show());
+function drawStep(){
+  const v=vis();if(step>=v.length)step=v.length-1;const s=v[step];
+  $('stepNo').textContent=`Adım ${step+1} / ${v.length}`;$('stepQ').textContent=s.q();$('stepBody').innerHTML=s.b();$('stepErr').textContent='';
+  $('prog').innerHTML=v.map((_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('');
+  $('back').style.visibility=step?'visible':'hidden';$('next').textContent=s.id==='ok'?(S.profile?'Kaydet':'Hesabı oluştur'):'Devam';
+}
+const keepInputs=()=>{const s=vis()[step];if(s.keep)s.keep()};
+$('stepBody').addEventListener('click',e=>{
+  const d=e.target.closest('[data-day]');if(d){keepInputs();const g=Number(d.dataset.day);D.spDays=D.spDays.includes(g)?D.spDays.filter(x=>x!==g):[...D.spDays,g];drawStep();return}
+  const b=e.target.closest('[data-k]');if(!b)return;keepInputs();setK(b.dataset.k,JSON.parse(b.dataset.v));drawStep()});
+$('stepForm').addEventListener('submit',e=>{e.preventDefault();keepInputs();const v=vis(),err=v[step].r();if(err){$('stepErr').textContent=err;return}
+  if(step<v.length-1){step++;drawStep();const f=$('stepBody').querySelector('input');if(f&&!f.value)f.focus()}else{const first=!S.profile;S.profile=clone(D);saveLocal();cloudPutProfile();toast(first?'Hesabın oluşturuldu':'Plan kaydedildi');start()}});
+$('back').addEventListener('click',()=>{keepInputs();if(step>0){step--;drawStep()}});
+function openSetup(){const p=S.profile?clone(S.profile):{};D=Object.assign(clone(DEF),p);['s','a'].forEach(sl=>D[sl]=Object.assign(clone(DEF[sl]),p[sl]||{}));D.mtRate=Object.assign({s:'',a:''},p.mtRate||{});step=0;show('setup');drawStep()}
+$('startSetup').addEventListener('click',openSetup);
+
+/* ---------- hesap ---------- */
+function planRows(p){
+  const rows=[['Ad soyad',esc(p.name)],['Slotlar',slots(p).map(s=>SL[s]).join(' + ')]];
+  slots(p).forEach(sl=>{const x=p[sl];rows.push([`${SL[sl]} paket başı`,x.tier?`${nf(x.tierN)} pakete kadar ${tl(num(x.rate))}<br>sonrası ${tl(num(x.tierRate))}`:tl(num(x.rate))]);rows.push([`${SL[sl]} sabit`,x.min?`${nf(x.minPk)} paket garanti`:'Yok'])});
+  if(!p.same&&p.spDays.length)rows.push([`Farklı günler (${WEEK.filter(g=>p.spDays.includes(g)).map(g=>GK[g]).join(', ')})`,slots(p).map(sl=>`${SL[sl]} ${tl(num(p.sp[sl]))}`).join('<br>')]);
+  if(p.mt)rows.push([`Aylık ${nf(p.mtN)} paketten sonra`,slots(p).filter(sl=>has(p.mtRate[sl])).map(sl=>`${SL[sl]} ${tl(num(p.mtRate[sl]))}`).join('<br>')+`<br>${p.mtMode==='all'?'ayın tüm paketlerine':'sadece sonrakilere'}`]);
+  rows.push(['KDV',`%${num(p.kdv)}`],['Tevkifat',p.tev?esc(p.tevRate):'Yok']);
+  return rows.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('');
+}
+$('acctBtn').addEventListener('click',()=>{$('accTitle').textContent=S.profile.name;$('planList').innerHTML=planRows(S.profile);
+  $('accSync').textContent=cloud?'Kayıtların hesabına bağlı; başka cihazdan aynı hesapla girince de görünür.':'Kayıtların bu telefonda tutuluyor. Tarayıcı verisini silersen kaybolur.';show('account')});
+$('accBack').addEventListener('click',()=>start());
+$('accEdit').addEventListener('click',openSetup);
+
+/* ---------- hesaplama ----------
+   Her slot-gün için: ödenen paket = max(atılan, sabit).
+   Normal gün: ilk N paket 1. fiyat, sonrası 2. fiyat (günlük kademe).
+   Aylık sınır aşılınca 1. fiyat yerine aylık fiyat (sadece sonrakiler ya da ayın tamamı).
+   Farklı ücretli gün: bütün paketler o günün fiyatından. */
+const P=()=>S.profile;
+const isSp=k=>{const p=P();if(p.same)return false;const[y,m,d]=k.split('-').map(Number);return p.spDays.includes(new Date(y,m-1,d).getDay())};
+const monthKeys=(y,m)=>Object.keys(S.days).filter(k=>k.startsWith(`${y}-${pad(m+1)}-`)).sort();
+const paidOf=(sl,pk)=>{const x=P()[sl],min=x.min?num(x.minPk):0;return pk>0||min?Math.max(pk,min):0};
+function calcMonth(ym,ov){
+  const p=P(),days={};const src=Object.assign({},S.days);if(ov){if(ov.e)src[ov.k]=ov.e;else delete src[ov.k]}
+  const ks=Object.keys(src).filter(k=>k.startsWith(ym)).sort();
+  let total=0;ks.forEach(k=>slots(p).forEach(sl=>{if(has(src[k][sl]))total+=paidOf(sl,Math.round(num(src[k][sl])))}));
+  const T=p.mt?num(p.mtN):Infinity,all=p.mt&&p.mtMode==='all'&&total>T;
+  let cum=0,mUnits=0;
+  ks.forEach(k=>{const e=src[k],sp=isSp(k);const d={pk:0,paid:0,fill:0,amt:0,per:{}};
+    slots(p).forEach(sl=>{if(!has(e[sl])){d.per[sl]=null;return}const x=p[sl],pk=Math.round(num(e[sl])),paid=paidOf(sl,pk);
+      const mr=p.mt&&has(p.mtRate[sl])?num(p.mtRate[sl]):null;let amt=0,mu=0;
+      for(let i=0;i<paid;i++){let r;
+        if(sp)r=num(p.sp[sl]);
+        else if(x.tier&&i>=num(x.tierN))r=num(x.tierRate);
+        else if(mr!=null&&(all||cum+i>=T)){r=mr;mu++}
+        else r=num(x.rate);
+        amt+=r}
+      cum+=paid;mUnits+=mu;
+      d.per[sl]={pk,paid,fill:paid-pk,amt,mu};d.pk+=pk;d.paid+=paid;d.fill+=paid-pk;d.amt+=amt});
+    days[k]=d});
+  return{days,total,mUnits,T};
+}
+const ymOf=k=>k.slice(0,8);
+const dayCalc=(k,e)=>calcMonth(ymOf(k),{k,e}).days[k]||{pk:0,paid:0,fill:0,amt:0,per:{}};
+
+/* ---------- uygulama ---------- */
+let vy=now.getFullYear(),vm=now.getMonth(),sel=null;
+function start(){if(!S.profile){show('welcome');return}show('app');$('who').textContent='Kurye kazanç hesabı';
+  $('acctName').textContent=S.profile.name;$('avatar').textContent=S.profile.name.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toLocaleUpperCase('tr');
+  $('legend').hidden=S.profile.same;
+  $('thr').innerHTML='<th>Tarih</th>'+slots(P()).map(sl=>`<th>${SL[sl]}</th>`).join('')+'<th class="cpaid">Ödenen paket</th><th>Tutar</th>';
+  $('editor').hidden=true;sel=null;render()}
+let M={days:{}};
+function render(){M=calcMonth(`${vy}-${pad(vm+1)}-`);drawCal();drawTable();drawSum()}
+function rateText(k,sl){const p=P(),x=p[sl];if(isSp(k))return `${SL[sl]} ${tl(num(p.sp[sl]))}`;return `${SL[sl]} ${x.tier?`${nf(x.tierN)} pakete kadar ${tl(num(x.rate))}, sonrası ${tl(num(x.tierRate))}`:tl(num(x.rate))}`}
+function drawCal(){
+  $('monName').textContent=`${AY[vm]} ${vy}`;
+  const first=(new Date(vy,vm,1).getDay()+6)%7,n=new Date(vy,vm+1,0).getDate();
+  let h=WEEK.map(g=>`<div class="dow">${GK[g]}</div>`).join('');
+  for(let i=0;i<first;i++)h+='<div class="day pad"></div>';
+  for(let d=1;d<=n;d++){const k=key(vy,vm,d),e=S.days[k],c=e?M.days[k]:null;
+    const cls=['day',e?'has':'',isSp(k)?'sp':'',k===TODAY?'today':'',k===sel?'sel':'',k>TODAY?'fut':''].join(' ');
+    h+=`<button class="${cls}" data-d="${k}" aria-label="${d} ${AY[vm]}${c?', '+c.pk+' paket':''}"><b>${d}</b>${c?`<span class="pk">${c.pk} pk</span>`:''}</button>`}
+  $('cal').innerHTML=h;
+}
+$('cal').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)openEditor(b.dataset.d)});
+$('prevM').addEventListener('click',()=>{vm--;if(vm<0){vm=11;vy--}sel=null;$('editor').hidden=true;render()});
+$('nextM').addEventListener('click',()=>{vm++;if(vm>11){vm=0;vy++}sel=null;$('editor').hidden=true;render()});
+$('addToday').addEventListener('click',()=>{vy=now.getFullYear();vm=now.getMonth();render();openEditor(TODAY)});
+function fmtDate(k){const[y,m,d]=k.split('-').map(Number);return `${d} ${AY[m-1]} ${GUN[new Date(y,m-1,d).getDay()]}`}
+function openEditor(k){sel=k;const e=S.days[k]||{};$('editor').hidden=false;
+  $('edDate').textContent=(k===TODAY?'Bugün, ':'')+fmtDate(k);
+  $('edRate').textContent=(isSp(k)?'Farklı ücretli gün. ':'')+slots(P()).map(sl=>rateText(k,sl)).join('. ');
+  $('edSlots').innerHTML=slots(P()).map(sl=>`<div class="slotrow"><div><label for="f_${sl}">${SL[sl]} kaç paket attın?</label><input id="f_${sl}" data-sl="${sl}" type="number" inputmode="numeric" min="0" step="1" value="${esc(e[sl]??'')}" placeholder="Çalışmadıysan boş bırak"></div><div class="calc" id="c_${sl}"></div><div class="fill" id="x_${sl}"></div></div>`).join('');
+  $('edDel').hidden=!S.days[k];live();drawCal();const f=$('edSlots').querySelector('input');if(f)f.focus();
+  $('editor').scrollIntoView({block:'nearest'})}
+function readEd(){const o={};slots(P()).forEach(sl=>{const v=$('f_'+sl).value;if(has(v))o[sl]=Math.round(num(v))});return o}
+function live(){if(!sel)return;const c=dayCalc(sel,readEd());
+  slots(P()).forEach(sl=>{const s=c.per[sl];$('c_'+sl).innerHTML=s?`<b>${tl(s.amt)}</b>`:'';
+    const n=[];if(s&&s.fill>0)n.push(`Sabitin altında: ${s.pk} attın, ${s.paid} paket parası alırsın (+${s.fill}).`);if(s&&s.mu>0)n.push(`${s.mu} paket aylık sınırı geçtiği için ${tl(num(P().mtRate[sl]))}'den.`);$('x_'+sl).textContent=n.join(' ')});
+  $('edTotal').textContent=tl(c.amt)}
+$('edSlots').addEventListener('input',live);
+$('edForm').addEventListener('submit',e=>{e.preventDefault();const o=readEd();
+  if(!Object.keys(o).length){toast('En az bir slota paket sayısı yaz');return}
+  o.t=Date.now();S.days[sel]=o;saveLocal();cloudPutDay(sel);toast('Kaydedildi');$('editor').hidden=true;sel=null;render()});
+$('edDel').addEventListener('click',()=>{const k=sel;delete S.days[k];saveLocal();cloudPutDay(k);toast('Silindi');$('editor').hidden=true;sel=null;render()});
+$('edClose').addEventListener('click',()=>{$('editor').hidden=true;sel=null;drawCal()});
+function drawTable(){
+  const ks=monthKeys(vy,vm);let pk=0;const sl=slots(P());
+  $('rows').innerHTML=ks.length?ks.map(k=>{const c=M.days[k];pk+=c.pk;const[,m,d]=k.split('-');
+    return `<tr data-d="${k}"><td>${Number(d)} ${AY[Number(m)-1].slice(0,3)}${isSp(k)?'<small>farklı ücret</small>':''}</td>${sl.map(s=>{const x=c.per[s];return `<td>${x?x.pk:'–'}${x&&x.fill>0?`<small>sabit ${x.paid}</small>`:''}</td>`}).join('')}<td class="cpaid">${c.paid}</td><td>${tl(c.amt)}</td></tr>`}).join('')
+   :`<tr><td colspan="${sl.length+3}" class="empty">Bu ay henüz kayıt yok. Takvimden bir güne dokun ya da "Bugüne paket ekle"ye bas.</td></tr>`;
+  $('cnt').textContent=ks.length?`${ks.length} gün, ${nf(pk)} paket`:'';
+}
+$('rows').addEventListener('click',e=>{const r=e.target.closest('[data-d]');if(r)openEditor(r.dataset.d)});
+let lastSum='';
+function drawSum(){
+  const p=P(),ks=monthKeys(vy,vm);let base=0,pk=0,paid=0,fill=0;
+  ks.forEach(k=>{const c=M.days[k];base+=c.amt;pk+=c.pk;paid+=c.paid;fill+=c.fill});
+  const kdv=base*num(p.kdv)/100,brut=base+kdv;
+  $('sumTitle').textContent=`${AY[vm]} ${vy} özeti`;
+  const L=[['Atılan paket',`${nf(pk)} adet`]];
+  if(fill>0)L.push(['Sabitten tamamlanan',`+${nf(fill)} paket`,'k'],['Ödenen paket',`${nf(paid)} adet`]);
+  if(p.mt){const left=M.T-M.total;L.push(M.mUnits>0?[`Aylık ${nf(M.T)} sınırı geçildi`,`${nf(M.mUnits)} paket yeni fiyattan`,'k']:[`Aylık ${nf(M.T)} sınırına`,`${nf(Math.max(left,0))} paket kaldı`])}
+  L.push(['Ara toplam (KDV hariç)',tl(base)],[`KDV (%${num(p.kdv)})`,tl(kdv)],['KDV dahil toplam',tl(brut)]);
+  $('sumLines').innerHTML=L.map(([a,b,c])=>`<div class="l ${c||''}"><span>${a}</span><span>${b}</span></div>`).join('');
+  let txt=`${p.name}, ${AY[vm]} ${vy}\nAtılan paket: ${pk}${fill>0?`\nSabitten tamamlanan: +${fill}\nÖdenen paket: ${paid}`:''}\nAra toplam: ${tl(base)}\nKDV %${num(p.kdv)}: ${tl(kdv)}\nKDV dahil: ${tl(brut)}`;
+  if(p.tev){const[a,b]=p.tevRate.split('/').map(Number),tv=kdv*a/b,net=brut-tv;
+    $('tev').hidden=false;$('tev').innerHTML=`<h3>Tevkifat hesabı</h3><div class="l"><span>Tevkif edilen KDV (${esc(p.tevRate)})</span><span>− ${tl(tv)}</span></div><div class="l"><span>Senin beyan edeceğin KDV</span><span>${tl(kdv-tv)}</span></div><div class="l"><span>Hesabına yatacak</span><span>${tl(net)}</span></div>`;
+    $('big').textContent=tl(net);$('bigLabel').textContent='Tevkifat sonrası hesabına yatacak';txt+=`\nTevkifat ${p.tevRate}: -${tl(tv)}\nYatacak: ${tl(net)}`}
+  else{$('tev').hidden=true;$('big').textContent=tl(brut);$('bigLabel').textContent='Faturaya yazılacak toplam (KDV dahil)'}
+  lastSum=txt;
+}
+$('copySum').addEventListener('click',()=>{try{navigator.clipboard.writeText(lastSum).then(()=>toast('Özet kopyalandı'),()=>toast('Kopyalanamadı'))}catch(e){toast('Kopyalanamadı')}});
+
+start();
+}
+</script>
+</body>
+</html>
