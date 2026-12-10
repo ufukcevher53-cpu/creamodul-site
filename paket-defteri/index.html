@@ -266,10 +266,11 @@ async function cloudPutDay(k){if(!cloud)return;try{const d=cloud.daysCol.doc(k);
 })();
 
 /* ---------- hesap oluşturma soruları ---------- */
-const DEF={name:'',jobs:['s','a'],t:{rate:'',tier:false,tierN:'',tierRate:'',min:false,minPk:'',minAll:true,minDays:[]},i:{rate:'',tier:false,tierN:'',tierRate:'',min:false,minPk:'',minAll:true,minDays:[]},s:{rate:'',tier:false,tierN:'',tierRate:'',min:false,minPk:'',minAll:true,minDays:[]},a:{rate:'',tier:false,tierN:'',tierRate:'',min:false,minPk:'',minAll:true,minDays:[]},same:true,spDays:[],sp:{s:'',a:'',t:'',i:''},parca:false,parcaRate:8,mt:false,mtN:'',mtMode:'after',mtRate:{s:'',a:''},kdv:20,tev:false,tevRate:'2/10'};
+const DEF={name:'',jobs:['s','a'],t:{rate:'',tier:false,tierN:'',tierRate:'',min:false,minPk:'',minAll:true,minDays:[]},i:{rate:'',tier:false,tierN:'',tierRate:'',min:false,minPk:'',minAll:true,minDays:[]},s:{rate:'',tier:false,tierN:'',tierRate:'',min:false,minPk:'',minAll:true,minDays:[]},a:{rate:'',tier:false,tierN:'',tierRate:'',min:false,minPk:'',minAll:true,minDays:[]},same:true,spDays:[],sp:{s:'',a:'',t:'',i:''},parca:false,parcaFirst:'',parcaRate:8,mt:false,mtN:'',mtMode:'after',mtRate:{s:'',a:''},kdv:20,tev:false,tevRate:'2/10'};
 let D,step=0;
 const clone=o=>JSON.parse(JSON.stringify(o));
 const slots=p=>p.jobs?ORDER.filter(j=>p.jobs.includes(j)):(p.shift==='sa'?['s','a']:[p.shift||'s']);
+const tevOf=(p,j)=>p.tevJobs?(p.tevJobs[j]||''):(p.tev?(p.tevRate||'2/10'):'');
 const DIST=p=>slots(p).filter(x=>x==='s'||x==='a');
 const getK=(p)=>p.split('.').reduce((o,k)=>o[k],D);
 const setK=(p,v)=>{const ks=p.split('.');const last=ks.pop();ks.reduce((o,k)=>o[k],D)[last]=v};
@@ -298,8 +299,8 @@ const steps=[
    `<div class="two">${slots(D).map(sl=>field('i_sp_'+sl,`O günler ${SL[sl].toLowerCase()} paket başı`,D.sp[sl],'')).join('')}</div><div class="hint">Örneğin pazar günü paket başı daha yüksekse Pz'yi seç. O günler takvimde turuncu görünür ve bütün paketler bu ücretten hesaplanır.</div></div>`),
    keep:()=>{slots(D).forEach(sl=>{const v=rd('i_sp_'+sl);if(v!==undefined)D.sp[sl]=v})},
    r:()=>{if(D.same)return '';if(!D.spDays.length)return 'Farklı ücretli günleri seç.';for(const sl of slots(D))if(!has(D.sp[sl]))return `${SL[sl]} için o günlerin ücretini yaz.`;return ''}},
- {id:'parca',show:()=>DIST(D).length>0,q:()=>'Parçalı gönderi alıyor musun?',b:()=>`<div class="opts">${optP('parca',true,'Evet')}${optP('parca',false,'Hayır')}</div>`+(D.parca?`<div class="sub">${field('i_pr','Ek parça başı ücret (KDV hariç)',D.parcaRate,'İlk parça normal paket sayılır. Sonraki her parça için bu ücret eklenir.')}<div class="ex">Örnek: 3 parçalı bir gönderi = 1 paket + 2 ek parça. Ek parça 8 ₺ ise o gönderiden paket ücreti + 16 ₺ alırsın.</div></div>`:''),
-   keep:()=>{const v=rd('i_pr');if(v!==undefined)D.parcaRate=v},r:()=>D.parca&&!ok(D.parcaRate)?'Ek parça ücretini yaz.':''},
+ {id:'parca',show:()=>DIST(D).length>0,q:()=>'Parçalı gönderi alıyor musun?',b:()=>`<div class="opts">${optP('parca',true,'Evet')}${optP('parca',false,'Hayır')}</div>`+(D.parca?`<div class="sub"><div class="two">${field('i_pf','İlk parça ücreti (KDV hariç)',D.parcaFirst,'')}${field('i_pr','Sonraki her parça (KDV hariç)',D.parcaRate,'')}</div><div class="ex">Örnek: ilk parça ${tl(num(D.parcaFirst)||35)}, sonraki her parça ${tl(num(D.parcaRate)||8)} ise 3 parçalı bir gönderiden ${tl(num(D.parcaFirst)||35)} + 2 × ${tl(num(D.parcaRate)||8)} = <b>${tl((num(D.parcaFirst)||35)+2*(num(D.parcaRate)||8))}</b> alırsın.</div></div>`:''),
+   keep:()=>{const f=rd('i_pf');if(f!==undefined)D.parcaFirst=f;const v=rd('i_pr');if(v!==undefined)D.parcaRate=v},r:()=>!D.parca?'':!ok(D.parcaFirst)?'İlk parça ücretini yaz.':!ok(D.parcaRate)?'Sonraki parça ücretini yaz.':''},
  {id:'mt',show:()=>DIST(D).length>0,q:()=>'Ay içinde belli bir paket sayısını geçince fiyatın değişiyor mu?',b:()=>{const T=num(D.mtN)||2000;
    return `<div class="opts">${optP('mt',false,'Hayır')}${optP('mt',true,'Evet, değişiyor')}</div>`+
    (D.mt?`<div class="sub">${field('i_mn','Aylık kaç paketi geçince?',D.mtN,'Sabah ve akşam dağıtım paketleri birlikte sayılır. Toplama ve iade sayılmaz.','numeric')}
@@ -309,8 +310,9 @@ const steps=[
    keep:()=>{const n=rd('i_mn',true);if(n!==undefined)D.mtN=n;DIST(D).forEach(sl=>{const v=rd('i_mr_'+sl);if(v!==undefined)D.mtRate[sl]=v})},
    r:()=>{if(!D.mt)return '';if(!ok(D.mtN))return 'Aylık paket sınırını yaz.';if(!DIST(D).some(sl=>has(D.mtRate[sl])))return 'Sınırdan sonraki fiyatı yaz.';return ''}},
  {id:'tev',q:()=>'Faturana KDV tevkifatı uygulanıyor mu?',b:()=>`<div class="opts">${optP('tev',true,'Evet')}${optP('tev',false,'Hayır')}</div>`+
-   (D.tev?`<div class="sub"><div><label for="i_t">Tevkifat oranı</label><select id="i_t">${['2/10','3/10','4/10','5/10','7/10','9/10','10/10'].map(o=>`<option${o===D.tevRate?' selected':''}>${o}</option>`).join('')}</select><div class="hint">Bilmiyorsan muhasebecine sor. Taşımacılık hizmetlerinde genelde 2/10 uygulanır.</div></div></div>`:''),
-   keep:()=>{const el=$('i_t');if(el)D.tevRate=el.value},r:()=>''},
+   (D.tev?`<div class="sub"><label>Hangi işinde, hangi oranda?</label><div class="two">${slots(D).map(j=>`<div><label for="i_t_${j}">${JOB[j]}</label><select id="i_t_${j}">${['Yok','2/10','3/10','4/10','5/10','7/10','9/10','10/10'].map(o=>`<option${o===(tevOf(D,j)||'Yok')?' selected':''}>${o}</option>`).join('')}</select></div>`).join('')}</div><div class="hint">Tevkifat olmayan işi "Yok" bırak. Bilmiyorsan muhasebecine sor; taşımacılıkta genelde 2/10.</div></div>`:''),
+   keep:()=>{D.tevJobs=Object.assign({},D.tevJobs||{});slots(D).forEach(j=>{const el=$('i_t_'+j);if(el)D.tevJobs[j]=el.value==='Yok'?'':el.value})},
+   r:()=>D.tev&&!slots(D).some(j=>tevOf(D,j))?'En az bir işte oran seç ya da "Hayır" de.':''},
  {id:'kdv',q:()=>'KDV oranın kaç?',b:()=>field('i_k','KDV yüzdesi',D.kdv,'Genel oran yüzde 20.','numeric'),keep:()=>{const v=rd('i_k');if(v!==undefined)D.kdv=v},r:()=>has(D.kdv)?'':'KDV oranını yaz.'},
  {id:'ok',q:()=>'Planın hazır',b:()=>`<div class="plan">${planRows(D)}</div><div class="hint">Yanlış bir şey varsa Geri ile düzelt. Sonra da Hesabım'dan değiştirebilirsin.</div>`,r:()=>''}
 ];
@@ -338,9 +340,9 @@ function planRows(p){
   const rows=[['Ad soyad',esc(p.name)],['İşler',slots(p).map(s=>JOB[s]).join('<br>')]];
   slots(p).forEach(sl=>{const x=p[sl];rows.push([`${JOB[sl]} ${U[sl]} başı`,x.tier?`${nf(x.tierN)} pakete kadar ${tl(num(x.rate))}<br>sonrası ${tl(num(x.tierRate))}`:tl(num(x.rate))]);rows.push([`${JOB[sl]} sabit`,x.min?`${nf(x.minPk)} ${U[sl]} garanti`+(x.minAll===false?`<br>sadece ${WEEK.filter(g=>(x.minDays||[]).includes(g)).map(g=>GK[g]).join(', ')}`:''):'Yok'])});
   if(!p.same&&p.spDays.length)rows.push([`Farklı günler (${WEEK.filter(g=>p.spDays.includes(g)).map(g=>GK[g]).join(', ')})`,slots(p).map(sl=>`${SL[sl]} ${tl(num(p.sp[sl]))}`).join('<br>')]);
-  if(p.parca)rows.push(['Parçalı gönderi',`ek parça başı ${tl(num(p.parcaRate))}`]);
+  if(p.parca)rows.push(['Parçalı gönderi',`${has(p.parcaFirst)?`ilk parça ${tl(num(p.parcaFirst))}<br>`:''}sonraki parça ${tl(num(p.parcaRate))}`]);
   if(p.mt)rows.push([`Aylık ${nf(p.mtN)} paketten sonra`,slots(p).filter(sl=>has(p.mtRate[sl])).map(sl=>`${SL[sl]} ${tl(num(p.mtRate[sl]))}`).join('<br>')+`<br>${p.mtMode==='all'?'ayın tüm paketlerine':'sadece sonrakilere'}`]);
-  rows.push(['KDV',`%${num(p.kdv)}`],['Tevkifat',p.tev?esc(p.tevRate):'Yok']);
+  rows.push(['KDV',`%${num(p.kdv)}`],['Tevkifat',p.tev?slots(p).map(j=>`${JOB[j]}: ${tevOf(p,j)?esc(tevOf(p,j)):'yok'}`).join('<br>'):'Yok']);
   return rows.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('');
 }
 $('acctBtn').addEventListener('click',()=>{$('accTitle').textContent=S.profile.name;$('planList').innerHTML=planRows(S.profile);
@@ -364,8 +366,8 @@ function calcMonth(ym,ov){
   let total=0;ks.forEach(k=>DIST(p).forEach(sl=>{if(has(src[k][sl]))total+=paidOf(sl,Math.max(Math.round(num(src[k][sl]))-Math.round(num(src[k][sl+'_d'])),0),k)}));
   const T=p.mt?num(p.mtN):Infinity,all=p.mt&&p.mtMode==='all'&&total>T;
   let cum=0,mUnits=0;
-  ks.forEach(k=>{const e=src[k],sp=isSp(k);const d={pk:0,paid:0,fill:0,amt:0,per:{},dv:0,pc:0,pcAmt:0};
-    slots(p).forEach(sl=>{if(!has(e[sl])){d.per[sl]=null;return}const isD=sl==='s'||sl==='a',x=p[sl],raw=Math.round(num(e[sl])),dv=Math.min(Math.round(num(e[sl+'_d'])),raw),pk=raw-dv,paid=paidOf(sl,pk,k),pc=p.parca&&isD?Math.round(num(e[sl+'_p'])):0,pcAmt=pc*num(p.parcaRate);
+  ks.forEach(k=>{const e=src[k],sp=isSp(k);const d={pk:0,paid:0,fill:0,amt:0,per:{},dv:0,pc:0,pg:0,pcAmt:0};
+    slots(p).forEach(sl=>{if(!has(e[sl])){d.per[sl]=null;return}const isD=sl==='s'||sl==='a',x=p[sl],raw=Math.round(num(e[sl])),dv=Math.min(Math.round(num(e[sl+'_d'])),raw),pk=raw-dv,paid=paidOf(sl,pk,k),pg=p.parca&&isD&&has(p.parcaFirst)?Math.round(num(e[sl+'_g'])):0,pc=p.parca&&isD?Math.round(num(e[sl+'_p'])):0,pcAmt=pg*num(p.parcaFirst)+pc*num(p.parcaRate);
       const mr=isD&&p.mt&&has(p.mtRate[sl])?num(p.mtRate[sl]):null;let amt=0,mu=0;
       for(let i=0;i<paid;i++){let r;
         if(sp)r=num(p.sp[sl]);
@@ -374,7 +376,7 @@ function calcMonth(ym,ov){
         else r=num(x.rate);
         amt+=r}
       if(isD)cum+=paid;mUnits+=mu;amt+=pcAmt;
-      d.per[sl]={raw,dv,pk,paid,fill:paid-pk,amt,mu,pc,pcAmt};d.pk+=pk;d.paid+=paid;d.fill+=paid-pk;d.amt+=amt;d.dv+=dv;d.pc+=pc;d.pcAmt+=pcAmt});
+      d.per[sl]={raw,dv,pk,paid,fill:paid-pk,amt,mu,pc,pg,pcAmt};d.pg=(d.pg||0)+pg;d.pk+=pk;d.paid+=paid;d.fill+=paid-pk;d.amt+=amt;d.dv+=dv;d.pc+=pc;d.pcAmt+=pcAmt});
     days[k]=d});
   return{days,total,mUnits,T};
 }
@@ -409,13 +411,13 @@ function fmtDate(k){const[y,m,d]=k.split('-').map(Number);return `${d} ${AY[m-1]
 function openEditor(k){sel=k;const e=S.days[k]||{};$('editor').hidden=false;
   $('edDate').textContent=(k===TODAY?'Bugün, ':'')+fmtDate(k);
   $('edRate').textContent=(isSp(k)?'Farklı ücretli gün. ':'')+slots(P()).map(sl=>rateText(k,sl)).join('. ');
-  $('edSlots').innerHTML=slots(P()).map(sl=>`<div class="slotrow"><div><label for="f_${sl}">${ASK[sl]}</label><input id="f_${sl}" data-sl="${sl}" type="number" inputmode="numeric" min="0" step="1" value="${esc(e[sl]??'')}" placeholder="Çalışmadıysan boş bırak"></div><div class="calc" id="c_${sl}"></div>${DIST(P()).includes(sl)?`<div class="extra">${P().parca?`<div><label for="p_${sl}">Ek parça</label><input id="p_${sl}" type="number" inputmode="numeric" min="0" step="1" value="${esc(e[sl+'_p']??'')}" placeholder="0"></div>`:''}<div><label for="d_${sl}">Devir (düşülecek)</label><input id="d_${sl}" type="number" inputmode="numeric" min="0" step="1" value="${esc(e[sl+'_d']??'')}" placeholder="0"></div></div>`:''}<div class="fill" id="x_${sl}"></div></div>`).join('');
+  $('edSlots').innerHTML=slots(P()).map(sl=>`<div class="slotrow"><div><label for="f_${sl}">${ASK[sl]}</label><input id="f_${sl}" data-sl="${sl}" type="number" inputmode="numeric" min="0" step="1" value="${esc(e[sl]??'')}" placeholder="Çalışmadıysan boş bırak"></div><div class="calc" id="c_${sl}"></div>${DIST(P()).includes(sl)?`<div class="extra">${P().parca&&has(P().parcaFirst)?`<div><label for="g_${sl}">Parçalı gönderi (pakete katma)</label><input id="g_${sl}" type="number" inputmode="numeric" min="0" step="1" value="${esc(e[sl+'_g']??'')}" placeholder="0"></div>`:''}${P().parca?`<div><label for="p_${sl}">Ek parça</label><input id="p_${sl}" type="number" inputmode="numeric" min="0" step="1" value="${esc(e[sl+'_p']??'')}" placeholder="0"></div>`:''}<div><label for="d_${sl}">Devir (düşülecek)</label><input id="d_${sl}" type="number" inputmode="numeric" min="0" step="1" value="${esc(e[sl+'_d']??'')}" placeholder="0"></div></div>`:''}<div class="fill" id="x_${sl}"></div></div>`).join('');
   $('edDel').hidden=!S.days[k];live();drawCal();const f=$('edSlots').querySelector('input');if(f)f.focus();
   $('editor').scrollIntoView({block:'nearest'})}
-function readEd(){const o={};slots(P()).forEach(sl=>{const v=$('f_'+sl).value;if(has(v)){o[sl]=Math.round(num(v));const pe=$('p_'+sl),de=$('d_'+sl);if(pe&&num(pe.value)>0)o[sl+'_p']=Math.round(num(pe.value));if(de&&num(de.value)>0)o[sl+'_d']=Math.round(num(de.value))}});return o}
+function readEd(){const o={};slots(P()).forEach(sl=>{const v=$('f_'+sl).value;if(has(v)){o[sl]=Math.round(num(v));const pe=$('p_'+sl),de=$('d_'+sl),ge=$('g_'+sl);if(ge&&num(ge.value)>0)o[sl+'_g']=Math.round(num(ge.value));if(pe&&num(pe.value)>0)o[sl+'_p']=Math.round(num(pe.value));if(de&&num(de.value)>0)o[sl+'_d']=Math.round(num(de.value))}});return o}
 function live(){if(!sel)return;const c=dayCalc(sel,readEd());
   slots(P()).forEach(sl=>{const s=c.per[sl];$('c_'+sl).innerHTML=s?`<b>${tl(s.amt)}</b>`:'';
-    const n=[];if(s&&s.dv>0)n.push(`${s.raw} paketten ${s.dv} devir düşüldü, ${s.pk} paket sayılır.`);if(s&&s.pc>0)n.push(`${s.pc} ek parça: +${tl(s.pcAmt)}.`);if(s&&s.fill>0)n.push(`Sabitin altında: ${s.pk} attın, ${s.paid} paket parası alırsın (+${s.fill}).`);if(s&&s.mu>0)n.push(`${s.mu} paket aylık sınırı geçtiği için ${tl(num(P().mtRate[sl]))}'den.`);$('x_'+sl).textContent=n.join(' ')});
+    const n=[];if(s&&s.dv>0)n.push(`${s.raw} paketten ${s.dv} devir düşüldü, ${s.pk} paket sayılır.`);if(s&&(s.pc>0||s.pg>0))n.push(`Parçalı: ${s.pg?s.pg+' gönderi, ':''}${s.pc} ek parça, +${tl(s.pcAmt)}.`);if(s&&s.fill>0)n.push(`Sabitin altında: ${s.pk} attın, ${s.paid} paket parası alırsın (+${s.fill}).`);if(s&&s.mu>0)n.push(`${s.mu} paket aylık sınırı geçtiği için ${tl(num(P().mtRate[sl]))}'den.`);$('x_'+sl).textContent=n.join(' ')});
   $('edTotal').textContent=tl(c.amt)}
 $('edSlots').addEventListener('input',live);
 $('edForm').addEventListener('submit',e=>{e.preventDefault();const o=readEd();
@@ -426,26 +428,28 @@ $('edClose').addEventListener('click',()=>{$('editor').hidden=true;sel=null;draw
 function drawTable(){
   const ks=monthKeys(vy,vm);let pk=0;const sl=slots(P());
   $('rows').innerHTML=ks.length?ks.map(k=>{const c=M.days[k];pk+=c.pk;const[,m,d]=k.split('-');
-    return `<tr data-d="${k}"><td>${Number(d)} ${AY[Number(m)-1].slice(0,3)}${isSp(k)?'<small>farklı ücret</small>':''}</td>${sl.map(s=>{const x=c.per[s];return `<td>${x?x.pk:'–'}${x&&x.dv>0?`<small>−${x.dv} devir</small>`:''}${x&&x.pc>0?`<small>+${x.pc} parça</small>`:''}${x&&x.fill>0?`<small>sabit ${x.paid}</small>`:''}</td>`}).join('')}<td class="cpaid">${c.paid}</td><td>${tl(c.amt)}</td></tr>`}).join('')
+    return `<tr data-d="${k}"><td>${Number(d)} ${AY[Number(m)-1].slice(0,3)}${isSp(k)?'<small>farklı ücret</small>':''}</td>${sl.map(s=>{const x=c.per[s];return `<td>${x?x.pk:'–'}${x&&x.dv>0?`<small>−${x.dv} devir</small>`:''}${x&&(x.pc>0||x.pg>0)?`<small>parçalı +${tl(x.pcAmt)}</small>`:''}${x&&x.fill>0?`<small>sabit ${x.paid}</small>`:''}</td>`}).join('')}<td class="cpaid">${c.paid}</td><td>${tl(c.amt)}</td></tr>`}).join('')
    :`<tr><td colspan="${sl.length+3}" class="empty">Bu ay henüz kayıt yok. Takvimden bir güne dokun ya da "Bugüne paket ekle"ye bas.</td></tr>`;
   $('cnt').textContent=ks.length?`${ks.length} gün, ${nf(pk)} paket`:'';
 }
 $('rows').addEventListener('click',e=>{const r=e.target.closest('[data-d]');if(r)openEditor(r.dataset.d)});
 let lastSum='';
 function drawSum(){
-  const p=P(),ks=monthKeys(vy,vm);let base=0,pk=0,paid=0,fill=0,dv=0,pc=0,pcAmt=0;
-  ks.forEach(k=>{const c=M.days[k];base+=c.amt;pk+=c.pk;paid+=c.paid;fill+=c.fill;dv+=c.dv||0;pc+=c.pc||0;pcAmt+=c.pcAmt||0});
+  const p=P(),ks=monthKeys(vy,vm);let base=0,pk=0,paid=0,fill=0,dv=0,pc=0,pcAmt=0,pgc=0;
+  ks.forEach(k=>{const c=M.days[k];base+=c.amt;pk+=c.pk;paid+=c.paid;fill+=c.fill;dv+=c.dv||0;pc+=c.pc||0;pgc+=c.pg||0;pcAmt+=c.pcAmt||0});
   const kdv=base*num(p.kdv)/100,brut=base+kdv;
   $('sumTitle').textContent=`${AY[vm]} ${vy} özeti`;
-  const L=[];if(dv>0)L.push(['Devir düşülen',`−${nf(dv)} paket`,'k']);L.push(['Sayılan paket',`${nf(pk)} adet`]);if(pc>0)L.push(['Ek parça',`${nf(pc)} adet, +${tl(pcAmt)}`,'k']);
+  const L=[];if(dv>0)L.push(['Devir düşülen',`−${nf(dv)} paket`,'k']);L.push(['Sayılan paket',`${nf(pk)} adet`]);if(pcAmt>0)L.push(['Parçalı gönderi',`${pgc?nf(pgc)+' gönderi, ':''}${nf(pc)} ek parça, +${tl(pcAmt)}`,'k']);
   if(fill>0)L.push(['Sabitten tamamlanan',`+${nf(fill)} paket`,'k'],['Ödenen paket',`${nf(paid)} adet`]);
   if(p.mt){const left=M.T-M.total;L.push(M.mUnits>0?[`Aylık ${nf(M.T)} sınırı geçildi`,`${nf(M.mUnits)} paket yeni fiyattan`,'k']:[`Aylık ${nf(M.T)} sınırına`,`${nf(Math.max(left,0))} paket kaldı`])}
   L.push(['Ara toplam (KDV hariç)',tl(base)],[`KDV (%${num(p.kdv)})`,tl(kdv)],['KDV dahil toplam',tl(brut)]);
   $('sumLines').innerHTML=L.map(([a,b,c])=>`<div class="l ${c||''}"><span>${a}</span><span>${b}</span></div>`).join('');
-  let txt=`${p.name}, ${AY[vm]} ${vy}${dv>0?`\nDevir: -${dv}`:''}\nSayılan paket: ${pk}${pc>0?`\nEk parça: ${pc} (+${tl(pcAmt)})`:''}${fill>0?`\nSabitten tamamlanan: +${fill}\nÖdenen paket: ${paid}`:''}\nAra toplam: ${tl(base)}\nKDV %${num(p.kdv)}: ${tl(kdv)}\nKDV dahil: ${tl(brut)}`;
-  if(p.tev){const[a,b]=p.tevRate.split('/').map(Number),tv=kdv*a/b,net=brut-tv;
-    $('tev').hidden=false;$('tev').innerHTML=`<h3>Tevkifat hesabı</h3><div class="l"><span>Tevkif edilen KDV (${esc(p.tevRate)})</span><span>− ${tl(tv)}</span></div><div class="l"><span>Senin beyan edeceğin KDV</span><span>${tl(kdv-tv)}</span></div><div class="l"><span>Hesabına yatacak</span><span>${tl(net)}</span></div>`;
-    $('big').textContent=tl(net);$('bigLabel').textContent='Tevkifat sonrası hesabına yatacak';txt+=`\nTevkifat ${p.tevRate}: -${tl(tv)}\nYatacak: ${tl(net)}`}
+  let txt=`${p.name}, ${AY[vm]} ${vy}${dv>0?`\nDevir: -${dv}`:''}\nSayılan paket: ${pk}${pcAmt>0?`\nParçalı: ${pgc} gönderi, ${pc} ek parça (+${tl(pcAmt)})`:''}${fill>0?`\nSabitten tamamlanan: +${fill}\nÖdenen paket: ${paid}`:''}\nAra toplam: ${tl(base)}\nKDV %${num(p.kdv)}: ${tl(kdv)}\nKDV dahil: ${tl(brut)}`;
+  if(p.tev&&slots(p).some(j=>tevOf(p,j))){const bj={};ks.forEach(k=>slots(p).forEach(j=>{const x=M.days[k].per[j];if(x)bj[j]=(bj[j]||0)+x.amt}));
+    let tv=0,rowsT='',tt='';slots(p).forEach(j=>{const r=tevOf(p,j);if(!r||!bj[j])return;const[a,b]=r.split('/').map(Number),v=bj[j]*num(p.kdv)/100*a/b;tv+=v;rowsT+=`<div class="l"><span>${JOB[j]} (${esc(r)})</span><span>− ${tl(v)}</span></div>`;tt+=`\nTevkifat ${JOB[j]} ${r}: -${tl(v)}`});
+    const net=brut-tv;
+    $('tev').hidden=false;$('tev').innerHTML=`<h3>Tevkifat hesabı</h3>${rowsT||'<div class="l"><span>Bu ay tevkifatlı işte kayıt yok</span><span>0,00 ₺</span></div>'}<div class="l"><span>Toplam tevkif edilen KDV</span><span>− ${tl(tv)}</span></div><div class="l"><span>Senin beyan edeceğin KDV</span><span>${tl(kdv-tv)}</span></div><div class="l"><span>Hesabına yatacak</span><span>${tl(net)}</span></div>`;
+    $('big').textContent=tl(net);$('bigLabel').textContent='Tevkifat sonrası hesabına yatacak';txt+=`${tt}\nYatacak: ${tl(net)}`}
   else{$('tev').hidden=true;$('big').textContent=tl(brut);$('bigLabel').textContent='Faturaya yazılacak toplam (KDV dahil)'}
   lastSum=txt;
 }
