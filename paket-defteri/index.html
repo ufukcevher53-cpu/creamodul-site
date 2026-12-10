@@ -80,6 +80,13 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.05;margin:0;font-stretch:118%;
 .plan span:first-child{color:var(--mute)}
 .plan span:last-child{font-weight:600;text-align:right}
 </style>
+<style>
+.inst{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#3a2a1d;border:1px solid #4a3524;border-radius:14px;padding:12px 14px;margin-bottom:18px}
+.inst p{margin:0;flex:1 1 220px;font-size:15px}
+.inst b{color:var(--acc2)}
+.inst .x{background:none;border:0;color:var(--mute);min-height:44px;min-width:44px;font-size:22px}
+</style>
+<div class="inst" id="inst" hidden><p id="instTxt"></p><button class="btn p" id="instBtn" hidden>Ana ekrana ekle</button><button class="x" id="instX" aria-label="Kapat">×</button></div>
 <section class="panel welcome" id="welcome" hidden>
   <div class="tape"></div>
   <div class="q">Hesabını oluştur</div>
@@ -434,6 +441,29 @@ function drawSum(){
 $('copySum').addEventListener('click',()=>{try{navigator.clipboard.writeText(lastSum).then(()=>toast('Özet kopyalandı'),()=>toast('Kopyalanamadı'))}catch(e){toast('Kopyalanamadı')}});
 
 start();
+}
+/* ---------- ana ekrana ekleme yardımı ---------- */
+{
+const $=id=>document.getElementById(id);
+const ua=navigator.userAgent||'';
+const standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+const ios=/iPhone|iPad|iPod/.test(ua),android=/Android/.test(ua);
+const inApp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)|GSA\//.test(ua);
+let dismissed=false;try{dismissed=localStorage.getItem('pd.inst')==='x'}catch(e){}
+let promptEv=null;
+const showInst=(html,btn)=>{if(standalone||dismissed)return;$('instTxt').innerHTML=html;$('instBtn').hidden=!btn;$('inst').hidden=false};
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEv=e;showInst('Paket Defteri\'ni telefonuna uygulama gibi ekle.',true)});
+$('instBtn').addEventListener('click',async()=>{if(!promptEv)return;promptEv.prompt();try{const r=await promptEv.userChoice;if(r.outcome==='accepted')$('inst').hidden=true}catch(e){}promptEv=null});
+$('instX').addEventListener('click',()=>{$('inst').hidden=true;try{localStorage.setItem('pd.inst','x')}catch(e){}});
+window.addEventListener('appinstalled',()=>{$('inst').hidden=true});
+if(!standalone){
+  if(inApp&&android)showInst('Uygulama içinden açtın. Sağ üstteki <b>⋮</b> menüden <b>"Chrome\'da aç"</b> de, sonra ana ekrana ekle.');
+  else if(inApp&&ios)showInst('Uygulama içinden açtın. Linki kopyala ve <b>Safari</b>\'de aç, sonra ana ekrana ekle.');
+  else if(ios&&/CriOS/.test(ua))showInst('Adres çubuğundaki <b>paylaş</b> simgesine, sonra <b>"Ana Ekrana Ekle"</b>ye dokun.');
+  else if(ios)showInst('Alttaki menüden <b>"Paylaş"</b>, sonra <b>"Ana Ekrana Ekle"</b>ye dokun.');
+  else if(android)setTimeout(()=>{if(!promptEv)showInst('Sağ üstteki <b>⋮</b> menüden <b>"Ana ekrana ekle"</b> ya da <b>"Uygulamayı yükle"</b>yi seç. Samsung tarayıcıda alttaki <b>≡</b> menüden <b>"Sayfayı ekle → Ana ekran"</b>.')},2500);
+}
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>
 </body>
