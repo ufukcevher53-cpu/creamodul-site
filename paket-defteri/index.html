@@ -253,7 +253,7 @@ async function cloudPutDay(k){if(!cloud)return;try{const d=cloud.daysCol.doc(k);
 })();
 
 /* ---------- hesap oluşturma soruları ---------- */
-const DEF={name:'',shift:'sa',s:{rate:'',tier:false,tierN:'',tierRate:'',min:false,minPk:''},a:{rate:'',tier:false,tierN:'',tierRate:'',min:false,minPk:''},same:true,spDays:[],sp:{s:'',a:''},mt:false,mtN:'',mtMode:'after',mtRate:{s:'',a:''},kdv:20,tev:false,tevRate:'2/10'};
+const DEF={name:'',shift:'sa',s:{rate:'',tier:false,tierN:'',tierRate:'',min:false,minPk:'',minAll:true,minDays:[]},a:{rate:'',tier:false,tierN:'',tierRate:'',min:false,minPk:'',minAll:true,minDays:[]},same:true,spDays:[],sp:{s:'',a:''},mt:false,mtN:'',mtMode:'after',mtRate:{s:'',a:''},kdv:20,tev:false,tevRate:'2/10'};
 let D,step=0;
 const clone=o=>JSON.parse(JSON.stringify(o));
 const slots=p=>p.shift==='sa'?['s','a']:[p.shift];
@@ -271,15 +271,15 @@ const rateStep=sl=>({id:'rate_'+sl,show:()=>slots(D).includes(sl),q:()=>`${SL[sl
   r:()=>{const x=D[sl];if(!ok(x.rate))return 'Paket başı ücreti yaz.';if(x.tier){if(!ok(x.tierN))return 'Fiyatın kaçıncı pakette değiştiğini yaz.';if(!ok(x.tierRate))return 'Sonraki paketlerin fiyatını yaz.'}return ''}});
 const minStep=sl=>({id:'min_'+sl,show:()=>slots(D).includes(sl),q:()=>`${SL[sl]} slotunda sabit (garanti) paket var mı?`,
   b:()=>{const m=num(D[sl].minPk)||55;return `<div class="opts">${optP(sl+'.min',true,'Evet, var')}${optP(sl+'.min',false,'Hayır, yok')}</div>`+
-   (D[sl].min?`<div class="sub">${field('i_m','Sabit paket sayısı',D[sl].minPk,'','numeric')}</div><div class="ex">Örnek: sabit <b>${nf(m)}</b> paket ise <b>${nf(Math.round(m*.7))}</b> paket attığın gün <b>${nf(m)}</b> paket parası alırsın. <b>${nf(m+15)}</b> attığın gün attığın kadar alırsın.</div>`:'')},
+   (D[sl].min?`<div class="sub">${field('i_m','Sabit paket sayısı',D[sl].minPk,'','numeric')}<div><label>Sabit hangi günler geçerli?</label><div class="opts">${optP(sl+'.minAll',true,'Her gün')}${optP(sl+'.minAll',false,'Sadece bazı günler')}</div></div>${D[sl].minAll?'':`<div><label>Sabit olan günleri seç</label><div class="chips">${WEEK.map(g=>`<button type="button" data-mday="${g}" data-sl="${sl}" aria-pressed="${D[sl].minDays.includes(g)}">${GK[g]}</button>`).join('')}</div></div>`}</div><div class="ex">Örnek: sabit <b>${nf(m)}</b> paket ise <b>${nf(Math.round(m*.7))}</b> paket attığın gün <b>${nf(m)}</b> paket parası alırsın. <b>${nf(m+15)}</b> attığın gün attığın kadar alırsın.</div>`:'')},
   keep:()=>{const v=rd('i_m',true);if(v!==undefined)D[sl].minPk=v},
-  r:()=>D[sl].min&&!ok(D[sl].minPk)?'Sabit paket sayısını yaz.':''});
+  r:()=>!D[sl].min?'':!ok(D[sl].minPk)?'Sabit paket sayısını yaz.':(!D[sl].minAll&&!D[sl].minDays.length)?'Sabit olan günleri seç.':''});
 const steps=[
  {id:'name',q:()=>'Adın soyadın ne?',b:()=>`<label for="i_name">Ad soyad</label><input id="i_name" value="${esc(D.name)}" autocomplete="name">`,
    keep:()=>{const el=$('i_name');if(el)D.name=el.value.trim()},r:()=>D.name?'':'Adını yaz.'},
  {id:'shift',q:()=>'Hangi slotlarda çalışıyorsun?',b:()=>`<div class="opts">${optP('shift','s','Sadece sabah')}${optP('shift','a','Sadece akşam')}${optP('shift','sa','Sabah + akşam')}</div><div class="hint">Akşam kargosunun ücreti farklıysa ayrı soracağız.</div>`,r:()=>''},
  rateStep('s'),minStep('s'),rateStep('a'),minStep('a'),
- {id:'same',q:()=>'Hangi gün çalışırsan çalış fiyat aynı mı?',b:()=>`<div class="opts">${optP('same',true,'Evet, hep aynı')}${optP('same',false,'Bazı günler farklı')}</div>`+
+ {id:'same',q:()=>'Paket başı ücretin haftanın her günü aynı mı?',b:()=>`<div class="opts">${optP('same',true,'Evet, hep aynı')}${optP('same',false,'Bazı günler farklı')}</div>`+
    (D.same?'':`<div class="sub"><div><label>Hangi günler farklı?</label><div class="chips">${WEEK.map(g=>`<button type="button" data-day="${g}" aria-pressed="${D.spDays.includes(g)}">${GK[g]}</button>`).join('')}</div></div>`+
    `<div class="two">${slots(D).map(sl=>field('i_sp_'+sl,`O günler ${SL[sl].toLowerCase()} paket başı`,D.sp[sl],'')).join('')}</div><div class="hint">Örneğin pazar günü paket başı daha yüksekse Pz'yi seç. O günler takvimde turuncu görünür ve bütün paketler bu ücretten hesaplanır.</div></div>`),
    keep:()=>{slots(D).forEach(sl=>{const v=rd('i_sp_'+sl);if(v!==undefined)D.sp[sl]=v})},
@@ -307,6 +307,7 @@ function drawStep(){
 }
 const keepInputs=()=>{const s=vis()[step];if(s.keep)s.keep()};
 $('stepBody').addEventListener('click',e=>{
+  const md=e.target.closest('[data-mday]');if(md){keepInputs();const x=D[md.dataset.sl],g=Number(md.dataset.mday);x.minDays=x.minDays.includes(g)?x.minDays.filter(y=>y!==g):[...x.minDays,g];drawStep();return}
   const d=e.target.closest('[data-day]');if(d){keepInputs();const g=Number(d.dataset.day);D.spDays=D.spDays.includes(g)?D.spDays.filter(x=>x!==g):[...D.spDays,g];drawStep();return}
   const b=e.target.closest('[data-k]');if(!b)return;keepInputs();setK(b.dataset.k,JSON.parse(b.dataset.v));drawStep()});
 $('stepForm').addEventListener('submit',e=>{e.preventDefault();keepInputs();const v=vis(),err=v[step].r();if(err){$('stepErr').textContent=err;return}
@@ -318,7 +319,7 @@ $('startSetup').addEventListener('click',openSetup);
 /* ---------- hesap ---------- */
 function planRows(p){
   const rows=[['Ad soyad',esc(p.name)],['Slotlar',slots(p).map(s=>SL[s]).join(' + ')]];
-  slots(p).forEach(sl=>{const x=p[sl];rows.push([`${SL[sl]} paket başı`,x.tier?`${nf(x.tierN)} pakete kadar ${tl(num(x.rate))}<br>sonrası ${tl(num(x.tierRate))}`:tl(num(x.rate))]);rows.push([`${SL[sl]} sabit`,x.min?`${nf(x.minPk)} paket garanti`:'Yok'])});
+  slots(p).forEach(sl=>{const x=p[sl];rows.push([`${SL[sl]} paket başı`,x.tier?`${nf(x.tierN)} pakete kadar ${tl(num(x.rate))}<br>sonrası ${tl(num(x.tierRate))}`:tl(num(x.rate))]);rows.push([`${SL[sl]} sabit`,x.min?`${nf(x.minPk)} paket garanti`+(x.minAll===false?`<br>sadece ${WEEK.filter(g=>(x.minDays||[]).includes(g)).map(g=>GK[g]).join(', ')}`:''):'Yok'])});
   if(!p.same&&p.spDays.length)rows.push([`Farklı günler (${WEEK.filter(g=>p.spDays.includes(g)).map(g=>GK[g]).join(', ')})`,slots(p).map(sl=>`${SL[sl]} ${tl(num(p.sp[sl]))}`).join('<br>')]);
   if(p.mt)rows.push([`Aylık ${nf(p.mtN)} paketten sonra`,slots(p).filter(sl=>has(p.mtRate[sl])).map(sl=>`${SL[sl]} ${tl(num(p.mtRate[sl]))}`).join('<br>')+`<br>${p.mtMode==='all'?'ayın tüm paketlerine':'sadece sonrakilere'}`]);
   rows.push(['KDV',`%${num(p.kdv)}`],['Tevkifat',p.tev?esc(p.tevRate):'Yok']);
@@ -337,15 +338,16 @@ $('accEdit').addEventListener('click',openSetup);
 const P=()=>S.profile;
 const isSp=k=>{const p=P();if(p.same)return false;const[y,m,d]=k.split('-').map(Number);return p.spDays.includes(new Date(y,m-1,d).getDay())};
 const monthKeys=(y,m)=>Object.keys(S.days).filter(k=>k.startsWith(`${y}-${pad(m+1)}-`)).sort();
-const paidOf=(sl,pk)=>{const x=P()[sl],min=x.min?num(x.minPk):0;return pk>0||min?Math.max(pk,min):0};
+const dowOf=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getDay()};
+const paidOf=(sl,pk,k)=>{const x=P()[sl],min=x.min&&(x.minAll!==false||(x.minDays||[]).includes(dowOf(k)))?num(x.minPk):0;return pk>0||min?Math.max(pk,min):0};
 function calcMonth(ym,ov){
   const p=P(),days={};const src=Object.assign({},S.days);if(ov){if(ov.e)src[ov.k]=ov.e;else delete src[ov.k]}
   const ks=Object.keys(src).filter(k=>k.startsWith(ym)).sort();
-  let total=0;ks.forEach(k=>slots(p).forEach(sl=>{if(has(src[k][sl]))total+=paidOf(sl,Math.round(num(src[k][sl])))}));
+  let total=0;ks.forEach(k=>slots(p).forEach(sl=>{if(has(src[k][sl]))total+=paidOf(sl,Math.round(num(src[k][sl])),k)}));
   const T=p.mt?num(p.mtN):Infinity,all=p.mt&&p.mtMode==='all'&&total>T;
   let cum=0,mUnits=0;
   ks.forEach(k=>{const e=src[k],sp=isSp(k);const d={pk:0,paid:0,fill:0,amt:0,per:{}};
-    slots(p).forEach(sl=>{if(!has(e[sl])){d.per[sl]=null;return}const x=p[sl],pk=Math.round(num(e[sl])),paid=paidOf(sl,pk);
+    slots(p).forEach(sl=>{if(!has(e[sl])){d.per[sl]=null;return}const x=p[sl],pk=Math.round(num(e[sl])),paid=paidOf(sl,pk,k);
       const mr=p.mt&&has(p.mtRate[sl])?num(p.mtRate[sl]):null;let amt=0,mu=0;
       for(let i=0;i<paid;i++){let r;
         if(sp)r=num(p.sp[sl]);
