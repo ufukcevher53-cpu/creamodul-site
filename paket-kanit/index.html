@@ -65,12 +65,20 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 .row .meta{color:var(--mute);font-size:13px;grid-column:1}
 .row .meta .cut{color:var(--warn)}
 .row .acts{grid-row:1/3;grid-column:2;display:flex;gap:6px}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border-radius:14px;padding:5px;margin-bottom:14px}
+.mode button{min-height:46px;border:0;border-radius:10px;background:transparent;color:var(--mute);font-weight:700;font-size:16px}
+.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.plats{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.plats button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #ffffff44;background:#000a;color:#fff;font-weight:600;font-size:14px}
+.plats button[aria-pressed=true]{background:#fff;color:#111;border-color:#fff}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:#33363b;color:var(--ink);margin-left:6px;vertical-align:2px}
 .empty{color:var(--mute);text-align:center;padding:28px 10px;border:1px dashed var(--line);border-radius:14px}
 .day{color:var(--mute);font-size:13px;font-weight:600;margin:14px 2px 2px}
 
 /* tam ekran kamera görünümleri */
 .stage{position:fixed;inset:0;background:#000;z-index:20;display:flex;flex-direction:column}
 .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cv{object-fit:contain}
 .stage .top{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:max(14px,env(safe-area-inset-top)) 14px 14px;background:linear-gradient(#000a,#0000)}
 .stage .bot{position:relative;z-index:2;margin-top:auto;padding:18px 14px max(18px,env(safe-area-inset-bottom));background:linear-gradient(#0000,#000c);display:flex;flex-direction:column;gap:10px}
 .pill{background:#000a;border:1px solid #ffffff33;color:#fff;border-radius:999px;padding:8px 14px;font-weight:600;font-size:15px}
@@ -114,6 +122,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
   <div class="inst" id="inst" hidden><p id="instTxt"></p><button class="btn s" id="instBtn" hidden>Ekle</button><button class="btn s" id="instX" aria-label="Kapat">✕</button></div>
   <div class="err" id="camErr" hidden></div>
 
+  <div class="mode" role="group" aria-label="Ne paketliyorsun?"><button id="mKargo" aria-pressed="true">Kargo paketi</button><button id="mYemek" aria-pressed="false">Yemek siparişi</button></div>
   <button class="start" id="go"><span class="dot"></span>Paketlemeye başla</button>
   <div class="stats">
     <div class="stat"><b id="stToday">0</b><span>bugün</span></div>
@@ -123,11 +132,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 
   <div class="intro" id="intro">
     <h2>Nasıl çalışır?</h2>
-    <ol>
-      <li>Kargo etiketinin barkodunu okut. Okumazsa sipariş numarasını elle yaz.</li>
-      <li>Kayıt kendiliğinden başlar. Ürünü, etiketi ve kutunun bantlanmasını kesmeden tek çekimde göster.</li>
-      <li>Videonun üstüne sipariş numarası ile tarih ve saniyeli saat basılır. "Ürün eksik çıktı" ya da "boş kutu geldi" itirazında bu videoyu gönderirsin.</li>
-    </ol>
+    <ol id="introList"></ol>
     <p class="hint">Videolar yalnızca bu telefonda saklanır, hiçbir yere yüklenmez.</p>
   </div>
 
@@ -143,7 +148,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
   <div class="top"><button class="pill" id="scanBack">← Geri</button><span class="pill" id="scanMode">Barkodu çerçeveye getir</span></div>
   <div class="bot">
     <div id="scanUI">
-      <p class="say">Kargo etiketindeki barkodu çerçeveye getir</p>
+      <div class="plats" id="plats" hidden></div>
+      <p class="say" id="say">Kargo etiketindeki barkodu çerçeveye getir</p>
       <div class="manual"><input id="manNo" placeholder="Okumuyor mu? Numarayı yaz" autocomplete="off" enterkeyhint="go"><button class="btn" id="manGo">Tamam</button></div>
     </div>
     <div class="found" id="found" hidden>
@@ -159,9 +165,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 <!-- kayıt -->
 <div class="stage" id="rec" hidden>
   <canvas id="cv"></canvas>
-  <div class="top"><span class="recbadge"><i></i><span id="recT">00:00</span></span><span class="pill" id="recNo"></span></div>
   <div class="bot">
-    <p class="tip">Ürünü, etiketi ve bantlamayı kesmeden göster</p>
+    <div style="display:flex;justify-content:center"><span class="recbadge"><i></i>Kayıtta <span id="recT">00:00</span><span id="recNo" hidden></span></span></div>
+    <p class="tip" id="tip">Ürünü, etiketi ve bantlamayı kesmeden göster</p>
     <button class="stopbtn" id="stop"><i></i>Paket kapandı, bitir</button>
     <button class="btn" id="cancelRec" style="background:#000a;color:#fff;border-color:#ffffff33">Vazgeç, kaydetme</button>
   </div>
@@ -174,7 +180,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
   <div class="field"><label for="sQ">Kayıt kalitesi</label><select id="sQ"><option value="720">Net (720p), yaklaşık 15 MB/dk</option><option value="480">Hafif (480p), yaklaşık 7 MB/dk</option></select></div>
   <div class="field"><label for="sSeri">Kayıt bitince</label><select id="sSeri"><option value="1">Hemen sonraki paketin barkoduna geç</option><option value="0">Ana ekrana dön</option></select></div>
   <div class="field"><label for="sAuto">Barkod okununca</label><select id="sAuto"><option value="2">2 saniye sonra kaydı kendiliğinden başlat</option><option value="0">Ben başlatayım</option></select></div>
-  <div class="field"><label for="sKeep">Eski videoları sil</label><select id="sKeep"><option value="30">30 günden eskileri</option><option value="60">60 günden eskileri</option><option value="90">90 günden eskileri</option><option value="0">Hiç silme</option></select><p class="hint">İade itirazları genelde ilk 2–3 hafta içinde gelir. Telefonun dolmasın diye eski kayıtlar silinir.</p></div>
+  <div class="field"><label for="sKeep">Eski videoları sil</label><select id="sKeep"><option value="7">7 günden eskileri</option><option value="15">15 günden eskileri</option><option value="30">30 günden eskileri</option><option value="60">60 günden eskileri</option><option value="90">90 günden eskileri</option><option value="0">Hiç silme</option></select><p class="hint">İade itirazları genelde ilk 2–3 hafta içinde gelir. Telefonun dolmasın diye eski kayıtlar silinir.</p></div>
   <div class="field"><label><input type="checkbox" id="sAudio" style="width:auto;min-height:0;margin-right:8px">Sesi de kaydet</label></div>
   <div class="acts"><button class="btn p" id="setOk">Kaydet</button><button class="btn" id="setX">Kapat</button></div>
 </div></div>
@@ -196,14 +202,20 @@ const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 const fmtDT=d=>`${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 const fmtT=s=>`${pad(Math.floor(s/60))}:${pad(Math.floor(s%60))}`;
-const mb=b=>b>0&&b<1e5?'0,1 MB altı':b>=1e9?(b/1e9).toFixed(1).replace('.',',')+' GB':Math.max(0,b/1e6).toFixed(b<1e7?1:0).replace('.',',')+' MB';
+const mb=b=>!b?'0 MB':b<1e5?'0,1 MB altı':b>=1e9?(b/1e9).toFixed(1).replace('.',',')+' GB':Math.max(0,b/1e6).toFixed(b<1e7?1:0).replace('.',',')+' MB';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)};
 const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 
 /* ---------- ayarlar ---------- */
 const SK='paketkanit.v1';
-const DEF={store:'',q:'720',seri:'1',auto:'2',keep:'30',audio:false,seen:false};
+const DEF={store:'',q:'720',seri:'1',auto:'2',keep:'30',audio:false,seen:false,mode:'kargo',plat:'Yemeksepeti'};
+const PLATS=['Yemeksepeti','Trendyol Go','Getir','Migros Yemek','Telefon','Gel al'];
+const TXT={
+ kargo:{say:'Kargo etiketindeki barkodu çerçeveye getir',tip:'Ürünü, etiketi ve bantlamayı kesmeden göster',man:'Okumuyor mu? Numarayı yaz',
+  intro:['Kargo etiketinin barkodunu okut. Okumazsa sipariş numarasını elle yaz.','Kayıt kendiliğinden başlar. Ürünü, etiketi ve kutunun bantlanmasını kesmeden tek çekimde göster.','Videonun üstüne sipariş numarası ile tarih ve saniyeli saat basılır. "Ürün eksik çıktı" ya da "boş kutu geldi" itirazında bu videoyu gönderirsin.']},
+ yemek:{say:'Platformu seç, fişteki numarayı okut ya da yaz',tip:'Tüm ürünleri, içecekleri ve poşetin kapanmasını göster',man:'Fişteki sipariş numarası',
+  intro:['Siparişin geldiği platformu seç: Yemeksepeti, Trendyol Go, Getir ya da telefon.','Fişteki sipariş numarasını yaz ya da fişteki kodu okut. Kayıt kendiliğinden başlar.','Tüm ürünleri, içecekleri, sosları ve poşetin kapanmasını tek çekimde göster. "Eksik geldi" şikâyetinde videoyu platforma gönderirsin.']}};
 let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem(SK)||'{}')}}catch(e){}
 const saveS=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
 
@@ -226,19 +238,19 @@ async function refresh(){
   $('stToday').textContent=META.filter(m=>m.ts>=+t0).length;
   $('stAll').textContent=META.length;
   $('stSize').textContent=mb(META.reduce((s,m)=>s+(m.size||0),0));
-  $('intro').hidden=META.length>=3;
+  $('intro').hidden=META.length>=3;applyMode();
   $('storeName').textContent=S.store?S.store+' · paketleme kayıtları':'Paketleme videosu, sipariş numarasıyla';
   draw();
 }
 function draw(){
   const q=$('q').value.trim().toLocaleUpperCase('tr').replace(/\s+/g,'');
-  const L=q?META.filter(m=>m.no.toLocaleUpperCase('tr').replace(/\s+/g,'').includes(q)):META;
+  const L=q?META.filter(m=>(m.no+(m.plat||'')).toLocaleUpperCase('tr').replace(/\s+/g,'').includes(q)):META;
   if(!L.length){$('rows').innerHTML=`<div class="empty">${q?'Bu numarayla kayıt yok.':'Henüz kayıt yok. İlk paketini kaydetmek için yukarıdaki düğmeye bas.'}</div>`;return}
   let h='',last='';
   for(const m of L.slice(0,300)){
     const d=new Date(m.ts),dk=d.toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'});
     if(dk!==last){h+=`<div class="day">${dk}</div>`;last=dk}
-    h+=`<div class="row"><div class="no">${esc(m.no)}</div><div class="meta">${pad(d.getHours())}:${pad(d.getMinutes())} · ${fmtT(m.dur)} · ${mb(m.size)}${m.cut?' · <span class="cut">kayıt yarıda kesildi</span>':''}</div><div class="acts"><button class="btn s" data-play="${m.id}">İzle</button></div></div>`;
+    h+=`<div class="row"><div class="no">${esc(m.no)}${m.plat?`<span class="tag">${esc(m.plat)}</span>`:''}</div><div class="meta">${pad(d.getHours())}:${pad(d.getMinutes())} · ${fmtT(m.dur)} · ${mb(m.size)}${m.cut?' · <span class="cut">kayıt yarıda kesildi</span>':''}</div><div class="acts"><button class="btn s" data-play="${m.id}">İzle</button></div></div>`;
   }
   $('rows').innerHTML=h;
 }
@@ -296,7 +308,7 @@ async function startScan(){
   if(!detector&&!zx)await initDetector();
   $('home').hidden=true;$('scan').hidden=false;$('rec').hidden=true;
   $('found').hidden=true;$('scanUI').hidden=false;$('frame').hidden=false;$('manNo').value='';
-  $('scanMode').textContent=S.store||'Barkodu çerçeveye getir';
+  $('scanMode').textContent=S.store||(S.mode==='yemek'?'Yemek siparişi':'Kargo paketi');
   scanning=true;loopScan();
 }
 function stopScan(){scanning=false;clearTimeout(scanTimer);clearInterval(cdTimer);$('cd').textContent=''}
@@ -318,11 +330,11 @@ $('scanBack').addEventListener('click',()=>{stopScan();closeCam();showHome()});
 let actx=null;function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=1650;g.gain.value=.08;o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.09)}catch(e){}}
 
 /* ---------- kayıt ---------- */
-let rec=null,chunks=[],raf=0,t0=0,recNo='',wake=null,cancelled=false,interrupted=false,maxT=null,mime='';
+let recPlat='',rec=null,chunks=[],raf=0,t0=0,recNo='',wake=null,cancelled=false,interrupted=false,maxT=null,mime='';
 const pickMime=()=>{if(!window.MediaRecorder)return null;const c=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];for(const m of c){try{if(MediaRecorder.isTypeSupported(m))return m}catch(e){}}return ''};
 async function startRec(){
   const m=pickMime();if(m===null){toast('Bu tarayıcı video kaydını desteklemiyor');return}
-  mime=m;recNo=current;cancelled=false;interrupted=false;
+  mime=m;recNo=current;recPlat=S.mode==='yemek'?S.plat:'';cancelled=false;interrupted=false;
   const cam=$('cam'),cv=$('cv'),vw=cam.videoWidth,vh=cam.videoHeight;
   const maxSide=S.q==='480'?854:1280,sc=Math.min(1,maxSide/Math.max(vw,vh));
   cv.width=Math.round(vw*sc/2)*2;cv.height=Math.round(vh*sc/2)*2;
@@ -332,15 +344,15 @@ async function startRec(){
   const drawF=()=>{
     ctx.drawImage(cam,0,0,W,H);
     const now=new Date(),bh=u*15;
-    ctx.fillStyle='rgba(0,0,0,.62)';ctx.fillRect(0,H-bh,W,bh);
-    ctx.fillStyle='#ff3b30';ctx.fillRect(0,H-bh,u*1.2,bh);
+    ctx.fillStyle='rgba(0,0,0,.62)';ctx.fillRect(0,0,W,bh);
+    ctx.fillStyle='#ff3b30';ctx.fillRect(0,0,u*1.2,bh);
     ctx.textBaseline='alphabetic';ctx.fillStyle='#fff';
     ctx.font=`800 ${u*5.2}px Archivo, system-ui, sans-serif`;
-    ctx.fillText('SİPARİŞ  '+recNo,u*4,H-bh+u*6.6,W-u*8);
+    ctx.fillText((recPlat?recPlat.toLocaleUpperCase('tr')+'  ':'SİPARİŞ  ')+recNo,u*4,u*6.6,W-u*8);
     ctx.font=`600 ${u*3.6}px Archivo, system-ui, sans-serif`;ctx.fillStyle='#e6e6e6';
-    ctx.fillText(fmtDT(now)+'   ·   '+fmtT((performance.now()-t0)/1000),u*4,H-bh+u*12,W-u*8);
-    if(store){ctx.font=`700 ${u*3.4}px Archivo, system-ui, sans-serif`;const tw=ctx.measureText(store).width;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(u*3,u*3,tw+u*4,u*6.4);ctx.fillStyle='#fff';ctx.fillText(store,u*5,u*7.6)}
-    ctx.font=`600 ${u*2.6}px Archivo, system-ui, sans-serif`;const wm='Paket Kanıt',ww=ctx.measureText(wm).width;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(W-ww-u*6,u*3,ww+u*3,u*5.4);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillText(wm,W-ww-u*4.5,u*6.7);
+    ctx.fillText(fmtDT(now)+'   ·   '+fmtT((performance.now()-t0)/1000),u*4,u*12,W-u*8);
+    if(store){ctx.font=`700 ${u*3.4}px Archivo, system-ui, sans-serif`;const tw=ctx.measureText(store).width;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(u*3,H-u*9.4,tw+u*4,u*6.4);ctx.fillStyle='#fff';ctx.fillText(store,u*5,H-u*5)}
+    ctx.font=`600 ${u*2.6}px Archivo, system-ui, sans-serif`;const wm='Paket Kanıt',ww=ctx.measureText(wm).width;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(W-ww-u*6,H-u*8.4,ww+u*3,u*5.4);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillText(wm,W-ww-u*4.5,H-u*4.7);
     $('recT').textContent=fmtT((performance.now()-t0)/1000);
     raf=requestAnimationFrame(drawF);
   };
@@ -362,7 +374,7 @@ async function finishRec(){
   const blob=new Blob(chunks,{type:(mime||'video/webm').split(';')[0]});chunks=[];
   if(!blob.size){toast('Kayıt boş çıktı, tekrar dene');afterRec(false);return}
   const ts=Date.now(),id=ts.toString(36)+Math.random().toString(36).slice(2,6);
-  try{await putRec({id,no:recNo,ts,dur,size:blob.size,mime:blob.type,cut:interrupted,store:S.store},blob);vib([40,60,40]);toast(interrupted?'Kayıt yarıda kesildi ama kaydedildi':'Kaydedildi: '+recNo)}
+  try{await putRec({id,no:recNo,ts,dur,size:blob.size,mime:blob.type,cut:interrupted,store:S.store,kind:S.mode,plat:recPlat},blob);vib([40,60,40]);toast(interrupted?'Kayıt yarıda kesildi ama kaydedildi':'Kaydedildi: '+recNo)}
   catch(e){toast('Kaydedilemedi: telefonda yer kalmamış olabilir')}
   afterRec(true);
 }
@@ -411,9 +423,21 @@ $('pDel').addEventListener('click',async()=>{
 /* ---------- ayarlar ---------- */
 $('openSet').addEventListener('click',()=>{$('sStore').value=S.store;$('sQ').value=S.q;$('sSeri').value=S.seri;$('sAuto').value=S.auto;$('sKeep').value=S.keep;$('sAudio').checked=!!S.audio;$('set').hidden=false});
 $('setX').addEventListener('click',()=>$('set').hidden=true);
-$('setOk').addEventListener('click',()=>{S.store=$('sStore').value.trim();S.q=$('sQ').value;S.seri=$('sSeri').value;S.auto=$('sAuto').value;S.keep=$('sKeep').value;S.audio=$('sAudio').checked;saveS();closeCam();$('set').hidden=true;refresh();toast('Ayarlar kaydedildi')});
+$('setOk').addEventListener('click',()=>{S.store=$('sStore').value.trim();S.q=$('sQ').value;S.seri=$('sSeri').value;S.auto=$('sAuto').value;S.keep=$('sKeep').value;S.keepSet=true;S.audio=$('sAudio').checked;saveS();closeCam();$('set').hidden=true;refresh();toast('Ayarlar kaydedildi')});
 document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s){if(s.id==='play')closePlay();else s.hidden=true}}));
 
+function applyMode(){
+  const T=TXT[S.mode]||TXT.kargo;
+  $('mKargo').setAttribute('aria-pressed',S.mode!=='yemek');$('mYemek').setAttribute('aria-pressed',S.mode==='yemek');
+  $('introList').innerHTML=T.intro.map(x=>`<li>${esc(x)}</li>`).join('');
+  $('say').textContent=T.say;$('tip').textContent=T.tip;$('manNo').placeholder=T.man;
+  $('plats').hidden=S.mode!=='yemek';
+  $('plats').innerHTML=PLATS.map(p=>`<button data-plat="${esc(p)}" aria-pressed="${p===S.plat}">${esc(p)}</button>`).join('');
+}
+const setMode=m=>{S.mode=m;if(m==='yemek'&&S.keep==='30'&&!S.keepSet)S.keep='15';saveS();applyMode()};
+$('mKargo').addEventListener('click',()=>setMode('kargo'));
+$('mYemek').addEventListener('click',()=>setMode('yemek'));
+$('plats').addEventListener('click',e=>{const b=e.target.closest('[data-plat]');if(!b)return;S.plat=b.dataset.plat;saveS();applyMode()});
 refresh();
 }
 /* ---------- ana ekrana ekleme yardımı ---------- */
