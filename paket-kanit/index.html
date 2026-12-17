@@ -153,7 +153,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
       <div class="manual"><input id="manNo" placeholder="Okumuyor mu? Numarayı yaz" autocomplete="off" enterkeyhint="go"><button class="btn" id="manGo">Tamam</button></div>
     </div>
     <div class="found" id="found" hidden>
-      <span class="hint">Sipariş / kargo numarası</span>
+      <span class="hint" id="foundLbl">Sipariş / kargo numarası</span>
       <div class="no" id="foundNo"></div>
       <div class="dup" id="dup" hidden></div>
       <button class="btn p" id="recGo" style="min-height:60px;font-size:18px">Kayda başla <span id="cd"></span></button>
@@ -315,6 +315,7 @@ function stopScan(){scanning=false;clearTimeout(scanTimer);clearInterval(cdTimer
 function gotCode(v,fromCam){
   stopScan();current=v.replace(/[\u0000-\u001f]/g,'').slice(0,60);
   if(fromCam){vib(60);beep()}
+  $('foundLbl').textContent=S.mode==='yemek'?S.plat+' sipariş numarası':'Sipariş / kargo numarası';
   $('foundNo').textContent=current;$('frame').hidden=true;$('scanUI').hidden=true;$('found').hidden=false;
   const prev=META.find(m=>m.no===current);
   $('dup').hidden=!prev;if(prev)$('dup').textContent=`Bu numara ${fmtDT(new Date(prev.ts))} tarihinde zaten kaydedildi. Yine de yeni kayıt alabilirsin.`;
