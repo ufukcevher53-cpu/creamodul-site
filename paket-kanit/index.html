@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paket Kanıt</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#16171a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Paket Kanıt">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* Paket Kanıt: paketleme masası. Grafit zemin, kayıt kırmızısı tek vurgu, kargo etiketi gibi okunan sipariş numaraları. */
+:root{color-scheme:dark;--bg:#16171a;--card:#212327;--field:#1b1c20;--line:#33363b;--ink:#efeee9;--mute:#9c9b96;--rec:#ff3b30;--rec2:#ff7a70;--ok:#7fd49a;--warn:#ffc35c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--rec2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) max(4vw,14px) 60px}
+.btn{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn:hover{border-color:var(--mute)}
+.btn.p{background:var(--rec);border-color:var(--rec);color:#fff}
+.btn.p:hover{background:var(--rec2)}
+.btn.s{min-height:38px;padding:0 12px;font-size:14px;border-radius:10px}
+input,select{min-height:48px;width:100%;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--field);font-size:16px}
+label{display:block;font-weight:600;margin-bottom:6px}
+.hint{color:var(--mute);font-size:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:38px;height:38px;border-radius:10px;background:#0f1012;border:1px solid var(--line);display:grid;place-items:center;position:relative}
+.mark i{position:absolute;inset:9px 10px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 7px)}
+.mark b{position:absolute;right:4px;top:4px;width:9px;height:9px;border-radius:50%;background:var(--rec)}
+.brand h1{margin:0;font-size:22px;font-stretch:112%;font-weight:800;letter-spacing:-.01em;line-height:1}
+.brand small{display:block;color:var(--mute);font-size:13px;margin-top:3px}
+.gear{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
+.gear svg{width:20px;height:20px}
+
+.start{width:100%;min-height:96px;border-radius:18px;border:0;background:var(--rec);color:#fff;display:flex;align-items:center;justify-content:center;gap:14px;font-size:22px;font-weight:800;font-stretch:110%}
+.start:hover{background:var(--rec2)}
+.start .dot{width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.25)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 26px}
+.stat{background:var(--card);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:24px;font-weight:800;font-stretch:105%;line-height:1.1}
+.stat span{color:var(--mute);font-size:13px}
+
+.intro{background:var(--card);border-radius:16px;padding:18px 18px 8px;margin-bottom:22px}
+.intro h2{margin:0 0 10px;font-size:18px}
+.intro ol{margin:0;padding-left:20px}
+.intro li{margin-bottom:10px}
+
+.listhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.listhead h2{margin:0;font-size:18px}
+.rows{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.row{background:var(--card);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}
+.row .no{font-weight:800;font-stretch:108%;font-size:18px;letter-spacing:.02em;word-break:break-all}
+.row .meta{color:var(--mute);font-size:13px;grid-column:1}
+.row .meta .cut{color:var(--warn)}
+.row .acts{grid-row:1/3;grid-column:2;display:flex;gap:6px}
+.empty{color:var(--mute);text-align:center;padding:28px 10px;border:1px dashed var(--line);border-radius:14px}
+.day{color:var(--mute);font-size:13px;font-weight:600;margin:14px 2px 2px}
+
+/* tam ekran kamera görünümleri */
+.stage{position:fixed;inset:0;background:#000;z-index:20;display:flex;flex-direction:column}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stage .top{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:max(14px,env(safe-area-inset-top)) 14px 14px;background:linear-gradient(#000a,#0000)}
+.stage .bot{position:relative;z-index:2;margin-top:auto;padding:18px 14px max(18px,env(safe-area-inset-bottom));background:linear-gradient(#0000,#000c);display:flex;flex-direction:column;gap:10px}
+.pill{background:#000a;border:1px solid #ffffff33;color:#fff;border-radius:999px;padding:8px 14px;font-weight:600;font-size:15px}
+.frame{position:absolute;z-index:1;left:12%;right:12%;top:36%;height:18%;border:2px solid #fff;border-radius:14px;box-shadow:0 0 0 100vmax #0006}
+.frame::after{content:"";position:absolute;left:8px;right:8px;top:50%;height:2px;background:var(--rec);animation:scan 1.6s ease-in-out infinite alternate}
+@keyframes scan{from{transform:translateY(-22px)}to{transform:translateY(22px)}}
+.say{color:#fff;text-shadow:0 1px 3px #000;text-align:center;font-size:17px;font-weight:600}
+.manual{display:flex;gap:8px}
+.manual input{background:#000b;border-color:#ffffff44;color:#fff}
+.found{background:#111214f0;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.found .no{font-size:28px;font-weight:800;font-stretch:110%;letter-spacing:.02em;word-break:break-all}
+.found .dup{color:var(--warn);font-size:14px}
+.found .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.recbadge{display:flex;align-items:center;gap:8px;background:#000a;border-radius:999px;padding:8px 14px;color:#fff;font-weight:700}
+.recbadge i{width:12px;height:12px;border-radius:50%;background:var(--rec);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.stopbtn{min-height:76px;border-radius:18px;border:0;background:#fff;color:#111;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:12px}
+.stopbtn i{width:20px;height:20px;border-radius:4px;background:var(--rec)}
+.tip{color:#fff;text-shadow:0 1px 3px #000;text-align:center;font-size:14px}
+
+/* alt sayfa */
+.sheet{position:fixed;inset:0;z-index:30;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{width:100%;max-width:760px;background:var(--bg);border-radius:20px 20px 0 0;padding:20px max(4vw,16px) max(22px,env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sheet h2{margin:0 0 14px;font-size:20px}
+.field{margin-bottom:16px}
+.sheet video{width:100%;max-height:62vh;background:#000;border-radius:14px}
+.sheet .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#111;font-weight:700;padding:12px 18px;border-radius:12px;z-index:50;max-width:90vw;text-align:center}
+.inst{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:18px;display:flex;gap:10px;align-items:center}
+.inst p{margin:0;flex:1;font-size:14px}
+.err{background:#3a1d1b;border:1px solid #6b2a25;border-radius:14px;padding:14px;margin-bottom:16px}
+</style>
+</head>
+<body>
+<div class="wrap" id="home">
+  <header>
+    <div class="brand"><div class="mark" aria-hidden="true"><i></i><b></b></div><div><h1>Paket Kanıt</h1><small id="storeName">Paketleme videosu, sipariş numarasıyla</small></div></div>
+    <button class="gear" id="openSet" aria-label="Ayarlar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+
+  <div class="inst" id="inst" hidden><p id="instTxt"></p><button class="btn s" id="instBtn" hidden>Ekle</button><button class="btn s" id="instX" aria-label="Kapat">✕</button></div>
+  <div class="err" id="camErr" hidden></div>
+
+  <button class="start" id="go"><span class="dot"></span>Paketlemeye başla</button>
+  <div class="stats">
+    <div class="stat"><b id="stToday">0</b><span>bugün</span></div>
+    <div class="stat"><b id="stAll">0</b><span>toplam kayıt</span></div>
+    <div class="stat"><b id="stSize">0 MB</b><span>yer kaplıyor</span></div>
+  </div>
+
+  <div class="intro" id="intro">
+    <h2>Nasıl çalışır?</h2>
+    <ol>
+      <li>Kargo etiketinin barkodunu okut. Okumazsa sipariş numarasını elle yaz.</li>
+      <li>Kayıt kendiliğinden başlar. Ürünü, etiketi ve kutunun bantlanmasını kesmeden tek çekimde göster.</li>
+      <li>Videonun üstüne sipariş numarası ile tarih ve saniyeli saat basılır. "Ürün eksik çıktı" ya da "boş kutu geldi" itirazında bu videoyu gönderirsin.</li>
+    </ol>
+    <p class="hint">Videolar yalnızca bu telefonda saklanır, hiçbir yere yüklenmez.</p>
+  </div>
+
+  <div class="listhead"><h2>Kayıtlar</h2></div>
+  <input id="q" type="search" inputmode="search" placeholder="Sipariş numarasıyla ara" autocomplete="off">
+  <div class="rows" id="rows"></div>
+</div>
+
+<!-- barkod okuma -->
+<div class="stage" id="scan" hidden>
+  <video id="cam" playsinline muted autoplay></video>
+  <div class="frame" id="frame"></div>
+  <div class="top"><button class="pill" id="scanBack">← Geri</button><span class="pill" id="scanMode">Barkodu çerçeveye getir</span></div>
+  <div class="bot">
+    <div id="scanUI">
+      <p class="say">Kargo etiketindeki barkodu çerçeveye getir</p>
+      <div class="manual"><input id="manNo" placeholder="Okumuyor mu? Numarayı yaz" autocomplete="off" enterkeyhint="go"><button class="btn" id="manGo">Tamam</button></div>
+    </div>
+    <div class="found" id="found" hidden>
+      <span class="hint">Sipariş / kargo numarası</span>
+      <div class="no" id="foundNo"></div>
+      <div class="dup" id="dup" hidden></div>
+      <button class="btn p" id="recGo" style="min-height:60px;font-size:18px">Kayda başla <span id="cd"></span></button>
+      <div class="two"><button class="btn" id="rescan">Tekrar okut</button><button class="btn" id="editNo">Düzelt</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- kayıt -->
+<div class="stage" id="rec" hidden>
+  <canvas id="cv"></canvas>
+  <div class="top"><span class="recbadge"><i></i><span id="recT">00:00</span></span><span class="pill" id="recNo"></span></div>
+  <div class="bot">
+    <p class="tip">Ürünü, etiketi ve bantlamayı kesmeden göster</p>
+    <button class="stopbtn" id="stop"><i></i>Paket kapandı, bitir</button>
+    <button class="btn" id="cancelRec" style="background:#000a;color:#fff;border-color:#ffffff33">Vazgeç, kaydetme</button>
+  </div>
+</div>
+
+<!-- ayarlar -->
+<div class="sheet" id="set" hidden><div>
+  <h2>Ayarlar</h2>
+  <div class="field"><label for="sStore">Mağaza adı</label><input id="sStore" placeholder="Örn. SUCCY" maxlength="40"><p class="hint">Videonun köşesine yazılır.</p></div>
+  <div class="field"><label for="sQ">Kayıt kalitesi</label><select id="sQ"><option value="720">Net (720p), yaklaşık 15 MB/dk</option><option value="480">Hafif (480p), yaklaşık 7 MB/dk</option></select></div>
+  <div class="field"><label for="sSeri">Kayıt bitince</label><select id="sSeri"><option value="1">Hemen sonraki paketin barkoduna geç</option><option value="0">Ana ekrana dön</option></select></div>
+  <div class="field"><label for="sAuto">Barkod okununca</label><select id="sAuto"><option value="2">2 saniye sonra kaydı kendiliğinden başlat</option><option value="0">Ben başlatayım</option></select></div>
+  <div class="field"><label for="sKeep">Eski videoları sil</label><select id="sKeep"><option value="30">30 günden eskileri</option><option value="60">60 günden eskileri</option><option value="90">90 günden eskileri</option><option value="0">Hiç silme</option></select><p class="hint">İade itirazları genelde ilk 2–3 hafta içinde gelir. Telefonun dolmasın diye eski kayıtlar silinir.</p></div>
+  <div class="field"><label><input type="checkbox" id="sAudio" style="width:auto;min-height:0;margin-right:8px">Sesi de kaydet</label></div>
+  <div class="acts"><button class="btn p" id="setOk">Kaydet</button><button class="btn" id="setX">Kapat</button></div>
+</div></div>
+
+<!-- izle -->
+<div class="sheet" id="play" hidden><div>
+  <h2 id="playNo"></h2>
+  <p class="hint" id="playMeta"></p>
+  <video id="pv" controls playsinline></video>
+  <div class="acts"><button class="btn p" id="pShare">Gönder / kaydet</button><button class="btn" id="pDel">Sil</button><button class="btn" id="pX">Kapat</button></div>
+</div></div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="zxing.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const fmtDT=d=>`${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const fmtT=s=>`${pad(Math.floor(s/60))}:${pad(Math.floor(s%60))}`;
+const mb=b=>b>0&&b<1e5?'0,1 MB altı':b>=1e9?(b/1e9).toFixed(1).replace('.',',')+' GB':Math.max(0,b/1e6).toFixed(b<1e7?1:0).replace('.',',')+' MB';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)};
+const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+
+/* ---------- ayarlar ---------- */
+const SK='paketkanit.v1';
+const DEF={store:'',q:'720',seri:'1',auto:'2',keep:'30',audio:false,seen:false};
+let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem(SK)||'{}')}}catch(e){}
+const saveS=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
+
+/* ---------- depolama (IndexedDB) ---------- */
+let dbp;
+const db=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('paketkanit',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('meta',{keyPath:'id'});d.createObjectStore('blob',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const tx=async(stores,mode,fn)=>{const d=await db();return new Promise((res,rej)=>{const t=d.transaction(stores,mode);let out;Promise.resolve(fn(t)).then(v=>out=v);t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})};
+const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const allMeta=()=>tx(['meta'],'readonly',t=>req(t.objectStore('meta').getAll()));
+const putRec=(m,b)=>tx(['meta','blob'],'readwrite',t=>{t.objectStore('meta').put(m);t.objectStore('blob').put({id:m.id,b})});
+const getBlob=id=>tx(['blob'],'readonly',t=>req(t.objectStore('blob').get(id))).then(x=>x&&x.b);
+const delRec=id=>tx(['meta','blob'],'readwrite',t=>{t.objectStore('meta').delete(id);t.objectStore('blob').delete(id)});
+
+let META=[];
+async function refresh(){
+  try{META=(await allMeta()).sort((a,b)=>b.ts-a.ts)}catch(e){META=[]}
+  const keep=+S.keep;
+  if(keep>0){const lim=Date.now()-keep*864e5,old=META.filter(m=>m.ts<lim);for(const m of old){try{await delRec(m.id)}catch(e){}}if(old.length)META=META.filter(m=>m.ts>=lim)}
+  const t0=new Date();t0.setHours(0,0,0,0);
+  $('stToday').textContent=META.filter(m=>m.ts>=+t0).length;
+  $('stAll').textContent=META.length;
+  $('stSize').textContent=mb(META.reduce((s,m)=>s+(m.size||0),0));
+  $('intro').hidden=META.length>=3;
+  $('storeName').textContent=S.store?S.store+' · paketleme kayıtları':'Paketleme videosu, sipariş numarasıyla';
+  draw();
+}
+function draw(){
+  const q=$('q').value.trim().toLocaleUpperCase('tr').replace(/\s+/g,'');
+  const L=q?META.filter(m=>m.no.toLocaleUpperCase('tr').replace(/\s+/g,'').includes(q)):META;
+  if(!L.length){$('rows').innerHTML=`<div class="empty">${q?'Bu numarayla kayıt yok.':'Henüz kayıt yok. İlk paketini kaydetmek için yukarıdaki düğmeye bas.'}</div>`;return}
+  let h='',last='';
+  for(const m of L.slice(0,300)){
+    const d=new Date(m.ts),dk=d.toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'});
+    if(dk!==last){h+=`<div class="day">${dk}</div>`;last=dk}
+    h+=`<div class="row"><div class="no">${esc(m.no)}</div><div class="meta">${pad(d.getHours())}:${pad(d.getMinutes())} · ${fmtT(m.dur)} · ${mb(m.size)}${m.cut?' · <span class="cut">kayıt yarıda kesildi</span>':''}</div><div class="acts"><button class="btn s" data-play="${m.id}">İzle</button></div></div>`;
+  }
+  $('rows').innerHTML=h;
+}
+$('q').addEventListener('input',draw);
+$('rows').addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(b)openPlay(b.dataset.play)});
+
+/* ---------- kamera ---------- */
+let stream=null;
+async function openCam(){
+  if(stream&&stream.getVideoTracks().some(t=>t.readyState==='live'))return stream;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nosupport');
+  const h=S.q==='480'?854:1280;
+  const v={facingMode:{ideal:'environment'},width:{ideal:h},height:{ideal:Math.round(h*9/16)},frameRate:{ideal:30}};
+  try{stream=await navigator.mediaDevices.getUserMedia({video:v,audio:!!S.audio})}
+  catch(e){if(S.audio){stream=await navigator.mediaDevices.getUserMedia({video:v,audio:false})}else throw e}
+  const cam=$('cam');cam.srcObject=stream;await cam.play().catch(()=>{});
+  await new Promise(r=>{if(cam.videoWidth)r();else cam.onloadedmetadata=()=>r()});
+  return stream;
+}
+function closeCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('cam').srcObject=null}
+function camError(e){
+  const ua=navigator.userAgent,inApp=/FBAN|FBAV|Instagram|WhatsApp|; wv\)/.test(ua);
+  let m='Kamera açılamadı.';
+  if(e&&e.message==='nosupport')m='Bu tarayıcı kamerayı desteklemiyor.';
+  if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))m='Kamera izni verilmedi. Tarayıcı ayarlarından bu siteye kamera izni ver, sonra tekrar dene.';
+  if(inApp)m+=' Uygulama içinden açtıysan linki Chrome ya da Safari\'de aç.';
+  $('camErr').textContent=m;$('camErr').hidden=false;
+}
+
+/* ---------- barkod okuma ---------- */
+let scanning=false,scanTimer=null,detector=null,zx=null,current=null,cdTimer=null;
+const work=document.createElement('canvas'),wctx=work.getContext('2d',{willReadFrequently:true});
+async function initDetector(){
+  if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();const want=['code_128','ean_13','ean_8','code_39','itf','qr_code','data_matrix','upc_a','codabar'].filter(x=>f.includes(x));if(want.length){detector=new BarcodeDetector({formats:want});return}}catch(e){}}
+  if(window.ZXing){const Z=ZXing,hints=new Map();hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.CODE_128,Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.CODE_39,Z.BarcodeFormat.ITF,Z.BarcodeFormat.QR_CODE,Z.BarcodeFormat.DATA_MATRIX,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.CODABAR]);hints.set(Z.DecodeHintType.TRY_HARDER,true);zx=new Z.MultiFormatReader();zx.setHints(hints)}
+}
+async function readOnce(){
+  const cam=$('cam'),vw=cam.videoWidth,vh=cam.videoHeight;if(!vw)return null;
+  if(detector){try{const r=await detector.detect(cam);if(r&&r.length)return r.sort((a,b)=>b.rawValue.length-a.rawValue.length)[0].rawValue}catch(e){}return null}
+  if(!zx)return null;
+  // çerçevenin olduğu orta şeridi oku (daha hızlı ve isabetli)
+  const sw=Math.min(vw,1280),sc=sw/vw,cw=sw,ch=Math.round(vh*sc*0.5);
+  work.width=cw;work.height=ch;wctx.drawImage(cam,0,vh*0.25,vw,vh*0.5,0,0,cw,ch);
+  const Z=ZXing;
+  try{const lum=new Z.HTMLCanvasElementLuminanceSource(work);return zx.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(lum))).getText()}catch(e){}
+  return null;
+}
+function loopScan(){
+  if(!scanning)return;
+  readOnce().then(v=>{if(!scanning)return;v=(v||'').trim();if(v){gotCode(v,true)}else scanTimer=setTimeout(loopScan,detector?120:220)});
+}
+async function startScan(){
+  $('camErr').hidden=true;
+  try{await openCam()}catch(e){camError(e);return}
+  if(!detector&&!zx)await initDetector();
+  $('home').hidden=true;$('scan').hidden=false;$('rec').hidden=true;
+  $('found').hidden=true;$('scanUI').hidden=false;$('frame').hidden=false;$('manNo').value='';
+  $('scanMode').textContent=S.store||'Barkodu çerçeveye getir';
+  scanning=true;loopScan();
+}
+function stopScan(){scanning=false;clearTimeout(scanTimer);clearInterval(cdTimer);$('cd').textContent=''}
+function gotCode(v,fromCam){
+  stopScan();current=v.replace(/[\u0000-\u001f]/g,'').slice(0,60);
+  if(fromCam){vib(60);beep()}
+  $('foundNo').textContent=current;$('frame').hidden=true;$('scanUI').hidden=true;$('found').hidden=false;
+  const prev=META.find(m=>m.no===current);
+  $('dup').hidden=!prev;if(prev)$('dup').textContent=`Bu numara ${fmtDT(new Date(prev.ts))} tarihinde zaten kaydedildi. Yine de yeni kayıt alabilirsin.`;
+  const n=+S.auto;
+  if(n>0&&!prev){let k=n;$('cd').textContent=`(${k})`;cdTimer=setInterval(()=>{k--;if(k<=0){clearInterval(cdTimer);startRec()}else $('cd').textContent=`(${k})`},1000)}
+}
+$('manGo').addEventListener('click',()=>{const v=$('manNo').value.trim();if(v.length<3){toast('Numarayı tam yaz');return}gotCode(v,false)});
+$('manNo').addEventListener('keydown',e=>{if(e.key==='Enter')$('manGo').click()});
+$('rescan').addEventListener('click',()=>{clearInterval(cdTimer);startScan()});
+$('editNo').addEventListener('click',()=>{clearInterval(cdTimer);$('cd').textContent='';$('found').hidden=true;$('scanUI').hidden=false;$('manNo').value=current||'';$('manNo').focus()});
+$('recGo').addEventListener('click',()=>{clearInterval(cdTimer);startRec()});
+$('scanBack').addEventListener('click',()=>{stopScan();closeCam();showHome()});
+let actx=null;function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=1650;g.gain.value=.08;o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.09)}catch(e){}}
+
+/* ---------- kayıt ---------- */
+let rec=null,chunks=[],raf=0,t0=0,recNo='',wake=null,cancelled=false,interrupted=false,maxT=null,mime='';
+const pickMime=()=>{if(!window.MediaRecorder)return null;const c=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];for(const m of c){try{if(MediaRecorder.isTypeSupported(m))return m}catch(e){}}return ''};
+async function startRec(){
+  const m=pickMime();if(m===null){toast('Bu tarayıcı video kaydını desteklemiyor');return}
+  mime=m;recNo=current;cancelled=false;interrupted=false;
+  const cam=$('cam'),cv=$('cv'),vw=cam.videoWidth,vh=cam.videoHeight;
+  const maxSide=S.q==='480'?854:1280,sc=Math.min(1,maxSide/Math.max(vw,vh));
+  cv.width=Math.round(vw*sc/2)*2;cv.height=Math.round(vh*sc/2)*2;
+  const ctx=cv.getContext('2d');
+  const W=cv.width,H=cv.height,u=Math.min(W,H)/100;
+  const store=S.store.trim();
+  const drawF=()=>{
+    ctx.drawImage(cam,0,0,W,H);
+    const now=new Date(),bh=u*15;
+    ctx.fillStyle='rgba(0,0,0,.62)';ctx.fillRect(0,H-bh,W,bh);
+    ctx.fillStyle='#ff3b30';ctx.fillRect(0,H-bh,u*1.2,bh);
+    ctx.textBaseline='alphabetic';ctx.fillStyle='#fff';
+    ctx.font=`800 ${u*5.2}px Archivo, system-ui, sans-serif`;
+    ctx.fillText('SİPARİŞ  '+recNo,u*4,H-bh+u*6.6,W-u*8);
+    ctx.font=`600 ${u*3.6}px Archivo, system-ui, sans-serif`;ctx.fillStyle='#e6e6e6';
+    ctx.fillText(fmtDT(now)+'   ·   '+fmtT((performance.now()-t0)/1000),u*4,H-bh+u*12,W-u*8);
+    if(store){ctx.font=`700 ${u*3.4}px Archivo, system-ui, sans-serif`;const tw=ctx.measureText(store).width;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(u*3,u*3,tw+u*4,u*6.4);ctx.fillStyle='#fff';ctx.fillText(store,u*5,u*7.6)}
+    ctx.font=`600 ${u*2.6}px Archivo, system-ui, sans-serif`;const wm='Paket Kanıt',ww=ctx.measureText(wm).width;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(W-ww-u*6,u*3,ww+u*3,u*5.4);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillText(wm,W-ww-u*4.5,u*6.7);
+    $('recT').textContent=fmtT((performance.now()-t0)/1000);
+    raf=requestAnimationFrame(drawF);
+  };
+  t0=performance.now();drawF();
+  const out=cv.captureStream(30);
+  stream.getAudioTracks().forEach(t=>out.addTrack(t));
+  try{rec=new MediaRecorder(out,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:S.q==='480'?1000000:2000000})}catch(e){rec=new MediaRecorder(out)}
+  mime=rec.mimeType||mime||'video/webm';
+  chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onstop=finishRec;rec.start(1000);
+  $('recNo').textContent=recNo;$('scan').hidden=true;$('rec').hidden=false;
+  try{wake=await navigator.wakeLock.request('screen')}catch(e){wake=null}
+  maxT=setTimeout(()=>{if(rec&&rec.state==='recording'){toast('5 dakika doldu, kayıt bitirildi');rec.stop()}},5*60*1000);
+}
+async function finishRec(){
+  cancelAnimationFrame(raf);clearTimeout(maxT);try{wake&&wake.release()}catch(e){}wake=null;
+  const dur=(performance.now()-t0)/1000;const r=rec;rec=null;
+  if(cancelled){chunks=[];afterRec(false);return}
+  const blob=new Blob(chunks,{type:(mime||'video/webm').split(';')[0]});chunks=[];
+  if(!blob.size){toast('Kayıt boş çıktı, tekrar dene');afterRec(false);return}
+  const ts=Date.now(),id=ts.toString(36)+Math.random().toString(36).slice(2,6);
+  try{await putRec({id,no:recNo,ts,dur,size:blob.size,mime:blob.type,cut:interrupted,store:S.store},blob);vib([40,60,40]);toast(interrupted?'Kayıt yarıda kesildi ama kaydedildi':'Kaydedildi: '+recNo)}
+  catch(e){toast('Kaydedilemedi: telefonda yer kalmamış olabilir')}
+  afterRec(true);
+}
+function afterRec(saved){
+  refresh();
+  if(saved&&S.seri==='1'&&!interrupted&&stream){startScan()}else{closeCam();showHome()}
+}
+$('stop').addEventListener('click',()=>{if(rec&&rec.state!=='inactive')rec.stop()});
+$('cancelRec').addEventListener('click',()=>{if(rec&&rec.state!=='inactive'){cancelled=true;rec.stop()}});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    if(rec&&rec.state==='recording'){interrupted=true;rec.stop()}
+    else if(scanning){stopScan();closeCam();showHome()}
+  }else if(wake===null&&rec&&rec.state==='recording'){navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}
+});
+
+function showHome(){$('scan').hidden=true;$('rec').hidden=true;$('home').hidden=false}
+$('go').addEventListener('click',()=>{try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}startScan()});
+
+/* ---------- izleme ve paylaşma ---------- */
+let pid=null,purl=null;
+async function openPlay(id){
+  const m=META.find(x=>x.id===id);if(!m)return;pid=id;
+  const b=await getBlob(id);if(!b){toast('Video bulunamadı');return}
+  if(purl)URL.revokeObjectURL(purl);purl=URL.createObjectURL(b);
+  $('pv').src=purl;$('playNo').textContent=m.no;
+  $('playMeta').textContent=`${fmtDT(new Date(m.ts))} · ${fmtT(m.dur)} · ${mb(m.size)}${m.cut?' · kayıt yarıda kesildi':''}`;
+  $('play').hidden=false;
+}
+const closePlay=()=>{$('pv').pause();$('pv').removeAttribute('src');$('pv').load();if(purl){URL.revokeObjectURL(purl);purl=null}$('play').hidden=true};
+$('pX').addEventListener('click',closePlay);
+$('pShare').addEventListener('click',async()=>{
+  const m=META.find(x=>x.id===pid);if(!m)return;const b=await getBlob(pid);if(!b)return;
+  const d=new Date(m.ts),ext=/mp4/.test(b.type)?'mp4':'webm';
+  const name=`kanit_${m.no.replace(/[^\w-]+/g,'')}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`;
+  const f=new File([b],name,{type:b.type});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Paketleme videosu '+m.no});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=purl;a.download=name;document.body.appendChild(a);a.click();a.remove();toast('İndiriliyor');
+});
+$('pDel').addEventListener('click',async()=>{
+  const m=META.find(x=>x.id===pid);if(!m)return;
+  if(!confirm(`${m.no} numaralı kaydı sil? Geri alınamaz.`))return;
+  await delRec(pid);closePlay();refresh();toast('Silindi');
+});
+
+/* ---------- ayarlar ---------- */
+$('openSet').addEventListener('click',()=>{$('sStore').value=S.store;$('sQ').value=S.q;$('sSeri').value=S.seri;$('sAuto').value=S.auto;$('sKeep').value=S.keep;$('sAudio').checked=!!S.audio;$('set').hidden=false});
+$('setX').addEventListener('click',()=>$('set').hidden=true);
+$('setOk').addEventListener('click',()=>{S.store=$('sStore').value.trim();S.q=$('sQ').value;S.seri=$('sSeri').value;S.auto=$('sAuto').value;S.keep=$('sKeep').value;S.audio=$('sAudio').checked;saveS();closeCam();$('set').hidden=true;refresh();toast('Ayarlar kaydedildi')});
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s){if(s.id==='play')closePlay();else s.hidden=true}}));
+
+refresh();
+}
+/* ---------- ana ekrana ekleme yardımı ---------- */
+{
+const $=id=>document.getElementById(id);
+const ua=navigator.userAgent||'';
+const standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+const ios=/iPhone|iPad|iPod/.test(ua),android=/Android/.test(ua);
+const inApp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)|GSA\//.test(ua);
+let dismissed=false;try{dismissed=localStorage.getItem('pk.inst')==='x'}catch(e){}
+let promptEv=null;
+const showInst=(html,btn)=>{if(standalone||dismissed)return;$('instTxt').innerHTML=html;$('instBtn').hidden=!btn;$('inst').hidden=false};
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEv=e;showInst('Paket Kanıt\'ı telefonuna uygulama gibi ekle.',true)});
+$('instBtn').addEventListener('click',async()=>{if(!promptEv)return;promptEv.prompt();try{const r=await promptEv.userChoice;if(r.outcome==='accepted')$('inst').hidden=true}catch(e){}promptEv=null});
+$('instX').addEventListener('click',()=>{$('inst').hidden=true;try{localStorage.setItem('pk.inst','x')}catch(e){}});
+window.addEventListener('appinstalled',()=>{$('inst').hidden=true});
+if(!standalone){
+  if(inApp&&android)showInst('Uygulama içinden açtın. Sağ üstteki <b>⋮</b> menüden <b>"Chrome\'da aç"</b> de. Kamera orada çalışır.');
+  else if(inApp&&ios)showInst('Uygulama içinden açtın. Linki kopyala ve <b>Safari</b>\'de aç. Kamera orada çalışır.');
+  else if(ios)showInst('Alttaki menüden <b>"Paylaş"</b>, sonra <b>"Ana Ekrana Ekle"</b>ye dokun. Kayıtların ikondan açınca saklanır.');
+  else if(android)setTimeout(()=>{if(!promptEv)showInst('Sağ üstteki <b>⋮</b> menüden <b>"Ana ekrana ekle"</b>yi seç.')},2500);
+}
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
